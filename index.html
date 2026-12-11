@@ -63,7 +63,7 @@
                 <h1>SSP 公告生成</h1>
                 <p>后台：生成文字公告，同时发布双语业主公告页。不同时间维护的游戏请分开新增维护时段。</p>
             </div>
-            <a href="notice.html" target="_blank" class="btn-line">打开业主公告页 ↗</a>
+            <a href="notice.html" id="ownerLink" target="_blank" class="btn-line">打开业主公告页 ↗</a>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -173,7 +173,7 @@
                             <button type="button" onclick="publishNotice()" id="publishBtn" class="btn-ink">发布并打开业主页</button>
                             <button type="button" onclick="copyOwnerLink()" id="copyLinkBtn" class="btn-line">複製业主页链接</button>
                         </div>
-                        <p class="text-xs text-slate-500 mt-2">链接内已包含本次公告内容，直接发给业主即可；同一浏览器打开的业主页也会即时同步。</p>
+                        <p class="text-xs text-slate-500 mt-2">链接内已包含本次公告内容，直接发给业主即可。</p>
                     </div>
                 </div>
             </div>
@@ -437,7 +437,7 @@ ${blocks}
         }
 
         function ownerUrl(data) {
-            const u = new URL('notice.html', location.href);
+            const u = ownerPageBase();
             u.hash = 'd=' + encodeNotice(data);
             return u.href;
         }
@@ -513,6 +513,7 @@ ${blocks}
         });
 
         // 初始化
+        el('ownerLink').href = ownerPageBase().href;
         el('startTimePicker').value = nowGmt8Value();
         batches = [newBatch()];
         renderBatches();

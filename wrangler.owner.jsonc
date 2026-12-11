@@ -1,0 +1,6 @@
+// 业主公告页 (发给业主)。部署：npm run deploy:owner
+{
+  "name": "ssp-notice",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist/owner" }
+}

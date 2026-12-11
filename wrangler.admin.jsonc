@@ -1,0 +1,6 @@
+// 后台 (营运使用)。部署：npm run deploy:admin
+{
+  "name": "ssp-announcement",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist/admin" }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "ssp-announcement",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SSP 公告系统：后台公告生成 + 业主公告页",
+  "scripts": {
+    "build:css": "tailwindcss -i src/tailwind.input.css -o assets/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}

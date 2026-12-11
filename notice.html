@@ -3,19 +3,119 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SSP 平台公告 | Announcement</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>平台公告 · Announcement</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23E4570F'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="assets/theme.css">
     <style>
-        body { background-color: #f0f4f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; }
-        .card { background: white; border-radius: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04); }
-        .en { color: #64748b; font-size: 0.82em; font-weight: 500; letter-spacing: 0.01em; }
-        .chip { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; background: #f8fafc; }
-        body.embed { padding: 12px !important; }
-        @media print { body { background: white; } .card { box-shadow: none; border: 1px solid #e2e8f0; } }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { min-height: 100vh; }
+        .en { display: block; color: var(--c-muted); font-size: .8em; font-weight: 500; margin-top: 2px; letter-spacing: .01em; }
+
+        /* ---------- 顶栏 ---------- */
+        .bar { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 20px; background: #111; border-bottom: 3px solid var(--c-accent); }
+        .brand-mark { width: 28px; height: 28px; background: var(--c-accent); display: grid; place-items: center; font-family: var(--f-mono); font-size: 10px; font-weight: 700; color: #111; }
+        .brand-name { color: #F9F8F4; font-size: 15px; font-weight: 800; }
+        .brand-sub { display: block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em; color: #8F8C84; text-transform: uppercase; margin-top: 1px; }
+        .clock { margin-left: auto; font-family: var(--f-mono); font-size: 12px; color: #ECEAE3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .clock .dot { display: inline-block; width: 6px; height: 6px; background: #4CAF50; margin-right: 8px; vertical-align: 1px; }
+        .clock .tz { color: #8F8C84; margin-left: 6px; }
+        body.embed .bar { display: none; }
+
+        .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 40px; }
+        body.embed .wrap { padding: 14px 12px 24px; }
+        .card { background: var(--c-surface); border: 1px solid var(--c-line-2); border-top: 3px solid var(--c-ink); padding: 22px 24px; margin-bottom: 18px; }
+
+        /* ---------- 标题 ---------- */
+        .head-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+        .code { font-family: var(--f-mono); font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--c-surface); background: var(--c-ink); padding: 3px 8px; }
+        .code b { color: var(--c-accent); }
+        .status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; padding: 4px 10px; border: 1px solid currentColor; }
+        .status .en { display: inline; font-size: 12px; color: inherit; opacity: .85; font-weight: 700; margin: 0; }
+        .status i { width: 7px; height: 7px; background: currentColor; display: inline-block; }
+        .status.live i { animation: blink 1.2s steps(2, start) infinite; }
+        @keyframes blink { to { visibility: hidden; } }
+        .st-full    { color: var(--c-surface); background: var(--c-danger); border-color: var(--c-danger); }
+        .st-partial { color: var(--c-surface); background: var(--c-accent); border-color: var(--c-accent); }
+        .st-up      { color: var(--c-warn); background: #F1E6C8; }
+        .st-done    { color: var(--c-ok); background: var(--c-ok-bg); }
+        .hint { font-family: var(--f-mono); font-size: 12px; color: var(--c-muted); }
+        h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+        h1 .en { font-size: 15px; font-weight: 600; margin-top: 4px; }
+        .greet { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--c-line); font-size: 14px; color: var(--c-ink-2); }
+        .greet .en { font-size: 12.5px; }
+
+        /* ---------- 时间 ---------- */
+        .times { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--c-line-2); background: var(--c-surface); margin-bottom: 18px; }
+        .times.one { grid-template-columns: 1fr; }
+        .tcell { padding: 18px 22px; position: relative; }
+        .tcell + .tcell { border-left: 1px solid var(--c-line-2); }
+        .tcell::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c-ink); }
+        .tcell.start::before { background: var(--c-accent); }
+        .t-eyebrow .en { display: inline; margin: 0 0 0 4px; font-size: 10px; color: var(--c-faint); }
+        .tbig { font-family: var(--f-mono); font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 8px; font-variant-numeric: tabular-nums; }
+        .tbig small { font-size: 12px; color: var(--c-faint); font-weight: 600; margin-left: 4px; letter-spacing: 0; }
+        .tdate { font-size: 13.5px; font-weight: 700; color: var(--c-ink-2); margin-top: 2px; }
+        .times-note { grid-column: 1 / -1; border-top: 1px solid var(--c-line-2); padding: 9px 22px; font-size: 12.5px; color: var(--c-ink-2); background: var(--c-surface-2); }
+
+        /* ---------- 分类 ---------- */
+        .sec-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 2px solid var(--c-ink); }
+        .sec-title h2 { font-size: 18px; font-weight: 800; }
+        .sec-title h2 .en { font-size: 12px; }
+        .count { font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--c-muted); white-space: nowrap; }
+        .cat { border: 1px solid var(--c-line-2); margin-bottom: 14px; }
+        .cat:last-child { margin-bottom: 0; }
+        .cat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; background: var(--c-surface-2); border-bottom: 1px solid var(--c-line-2); }
+        .cat-name { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .cat-name::before { content: ""; width: 8px; height: 8px; background: var(--c-accent); flex: none; }
+        .cat-name .en { display: inline; font-size: 12px; margin: 0 0 0 2px; }
+        .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: hidden; }
+        .game { background: var(--c-surface); padding: 11px 14px; border-left: 3px solid transparent; box-shadow: 1px 1px 0 var(--c-line); }
+        .game.s-live { border-left-color: var(--c-accent); }
+        .game.s-up   { border-left-color: #D2AB52; }
+        .game.s-done { border-left-color: var(--c-ok); opacity: .72; }
+        .game.whole { grid-column: 1 / -1; }
+        .g-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .g-name { font-size: 14px; font-weight: 800; color: var(--c-ink); }
+        .g-name .en { font-size: 12px; }
+        .whole .g-name { color: var(--c-danger); }
+        .g-st { flex: none; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; }
+        .g-st.s-live { color: var(--c-accent); }
+        .g-st.s-up   { color: var(--c-warn); }
+        .g-st.s-done { color: var(--c-ok); }
+        .g-time { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--c-line); font-family: var(--f-mono); font-size: 12px; color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
+        .g-time + .g-time { margin-top: 4px; padding-top: 4px; }
+        .g-time .arrow { color: var(--c-accent); margin: 0 5px; font-weight: 700; }
+        .g-time .w { font-family: var(--f-sans); font-weight: 700; }
+
+        /* ---------- 提醒 ---------- */
+        .notes li { list-style: none; display: flex; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--c-ink-2); }
+        .notes li::before { content: "◎"; color: var(--c-accent); font-weight: 800; }
+        .notes .en { font-size: 12.5px; }
+        .info-row { display: grid; grid-template-columns: 180px 1fr; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--c-line); }
+        .info-row:last-child { border-bottom: 0; }
+        .info-row .k { font-size: 12px; font-weight: 700; color: var(--c-muted); }
+        .info-row .v { font-size: 14px; font-weight: 700; word-break: break-word; }
+        .foot { text-align: center; font-size: 13px; color: var(--c-muted); padding: 6px 0; }
+        .empty { text-align: center; padding: 48px 20px; font-size: 16px; font-weight: 700; }
+
+        @media (max-width: 640px) {
+            .times { grid-template-columns: 1fr; }
+            .tcell + .tcell { border-left: 0; border-top: 1px solid var(--c-line-2); }
+            h1 { font-size: 24px; }
+            .info-row { grid-template-columns: 1fr; gap: 2px; }
+            .clock .tz { display: none; }
+        }
+        @media print { .bar { display: none; } }
     </style>
 </head>
-<body class="p-4 md:p-8">
-    <div class="max-w-3xl mx-auto space-y-5" id="app"></div>
+<body>
+    <header class="bar">
+        <span class="brand-mark">SSP</span>
+        <span><span class="brand-name">平台公告</span><span class="brand-sub">Announcement</span></span>
+        <span class="clock"><span class="dot"></span><span id="clock">--:--:--</span><span class="tz">GMT+8</span></span>
+    </header>
+
+    <main class="wrap" id="app"></main>
 
     <script src="js/data.js"></script>
     <script>
@@ -24,29 +124,29 @@
 
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const cleanName = name => name.replace(/\([^)]*\)|（[^）]*）/g, '').trim();
+        const pad = n => String(n).padStart(2, '0');
 
         function tr(zh) {
             if (!zh) return '';
             return (notice && notice.customEn && notice.customEn[zh]) || GAME_EN[zh] || CATEGORY_EN[zh] || '';
         }
-
-        // 类别英文 (支援去掉括号后的类别名称)
         function catEn(name) {
             const key = Object.keys(CATEGORY_EN).find(k => k === name || cleanName(k) === name);
             return (key && CATEGORY_EN[key]) || tr(name);
         }
+        const bi = (zh, en) => `${esc(zh)}${en ? `<span class="en">${esc(en)}</span>` : ''}`;
 
-        // 中文 + 英文 双语区块
-        function bi(zh, en, zhClass = '', enClass = '') {
-            return `<div class="${zhClass}">${esc(zh)}</div>${en ? `<div class="en ${enClass}">${esc(en)}</div>` : ''}`;
-        }
-
-        // ====== 读取资料 ======
+        // ====== 读取资料 (兼容旧版单一时间格式) ======
         function loadNotice() {
             const params = new URLSearchParams(location.hash.slice(1));
             document.body.classList.toggle('embed', params.get('embed') === '1');
-            if (params.get('d')) return decodeNotice(params.get('d'));
-            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return null; }
+            let n = null;
+            if (params.get('d')) n = decodeNotice(params.get('d'));
+            else { try { n = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {} }
+            if (n && n.mode === 'maint' && !n.batches) {
+                n.batches = [{ cats: n.categories || [], games: n.games || [], start: n.start || {}, end: n.end || {} }];
+            }
+            return n;
         }
 
         // ====== 时间 ======
@@ -54,212 +154,254 @@
         const WEEK_ZH = ['日', '一', '二', '三', '四', '五', '六'];
         const WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-        function fmtTime(value) {
+        function fmtFull(value) {
             const p = parseLocal(value);
             if (!p) return null;
-            const pad = n => String(n).padStart(2, '0');
             const wd = new Date(Date.UTC(p.y, p.M - 1, p.D)).getUTCDay();
             return {
-                zhDate: `${p.y}年${p.M}月${p.D}日（周${WEEK_ZH[wd]}）`,
-                enDate: `${WEEK_EN[wd]}, ${MONTHS[p.M - 1]} ${p.D}, ${p.y}`,
-                time: `${pad(p.h)}:${pad(p.mi)}`
+                time: `${pad(p.h)}:${pad(p.mi)}`,
+                zh: `${p.y}年${p.M}月${p.D}日（周${WEEK_ZH[wd]}）`,
+                en: `${WEEK_EN[wd]}, ${MONTHS[p.M - 1]} ${p.D}, ${p.y}`
             };
         }
+        const fmtShort = value => { const p = parseLocal(value); return p ? `${pad(p.M)}/${pad(p.D)} ${pad(p.h)}:${pad(p.mi)}` : ''; };
 
-        function startTs() {
-            if (notice.start.immediate || !parseLocal(notice.start.value)) return notice.publishedAt || Date.now();
-            return gmt8ToTimestamp(notice.start.value);
+        // 每个时段的开始/结束时间戳
+        function win(b) {
+            const s = (b.start.immediate || !parseLocal(b.start.value)) ? (notice.publishedAt || Date.now()) : gmt8ToTimestamp(b.start.value);
+            const e = (b.end.pending || !parseLocal(b.end.value)) ? null : gmt8ToTimestamp(b.end.value);
+            return { s, e };
         }
-        function endTs() {
-            if (notice.end.pending || !parseLocal(notice.end.value)) return null;
-            return gmt8ToTimestamp(notice.end.value);
+        function winState(b, now = Date.now()) {
+            const { s, e } = win(b);
+            if (now < s) return 'up';
+            if (e === null || now < e) return 'live';
+            return 'done';
         }
+        const ST_LABEL = { live: ['维护中', 'In Progress'], up: ['即将维护', 'Upcoming'], done: ['已完成', 'Completed'] };
 
         function fmtDuration(ms) {
             const m = Math.max(1, Math.round(ms / 60000));
             const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
-            const zh = (d ? d + '天' : '') + (h ? h + '小时' : '') + (mi && !d ? mi + '分钟' : '');
-            const en = [d && d + 'd', h && h + 'h', (mi && !d) && mi + 'm'].filter(Boolean).join(' ');
-            return { zh, en };
-        }
-
-        function getStatus() {
-            const now = Date.now(), s = startTs(), e = endTs();
-            if (notice.mode !== 'maint') {
-                return now < s
-                    ? { zh: '即将上线', en: 'Coming Soon', cls: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500', hint: ['距离上线', 'Launches in', s - now] }
-                    : { zh: '已上线', en: 'Live', cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' };
-            }
-            if (now < s) return { zh: '即将维护', en: 'Upcoming', cls: 'bg-amber-100 text-amber-700', dot: 'bg-amber-500', hint: ['距离开始', 'Starts in', s - now] };
-            if (e === null) return { zh: '维护中', en: 'In Progress', cls: 'bg-red-100 text-red-700', dot: 'bg-red-500 animate-pulse', hint: null };
-            if (now < e) return { zh: '维护中', en: 'In Progress', cls: 'bg-red-100 text-red-700', dot: 'bg-red-500 animate-pulse', hint: ['距离结束', 'Ends in', e - now] };
-            return { zh: '维护已完成', en: 'Completed', cls: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' };
-        }
-
-        // ====== 分类 ======
-        function groupGames(games) {
-            const groups = [];
-            const byCat = {};
-            const used = new Set();
-            const add = (cat, game) => {
-                if (!byCat[cat]) { byCat[cat] = { cat, games: [] }; groups.push(byCat[cat]); }
-                if (!byCat[cat].games.includes(game)) byCat[cat].games.push(game);
-                used.add(game);
+            return {
+                zh: (d ? d + '天' : '') + (h ? h + '小时' : '') + (mi && !d ? mi + '分钟' : ''),
+                en: [d && d + 'd', h && h + 'h', (mi && !d) && mi + 'm'].filter(Boolean).join(' ')
             };
-            // 1) 后台勾选的类别 (依勾选顺序)
-            (notice.categories || []).forEach(cat => {
-                splitGames(GAME_DATA[cat]).forEach(g => { if (games.includes(g)) add(cat, g); });
+        }
+
+        // 时间窗文字：开始 → 结束
+        function windowText(b) {
+            const startNow = b.start.immediate || !parseLocal(b.start.value);
+            const sTxt = startNow ? '<span class="w">即刻 Now</span>' : fmtShort(b.start.value);
+            let eTxt;
+            if (b.end.pending || !parseLocal(b.end.value)) eTxt = '<span class="w">待定 TBA</span>';
+            else {
+                const ps = parseLocal(b.start.value), pe = parseLocal(b.end.value);
+                const sameDay = !startNow && ps.y === pe.y && ps.M === pe.M && ps.D === pe.D;
+                eTxt = sameDay ? `${pad(pe.h)}:${pad(pe.mi)}` : fmtShort(b.end.value);
+            }
+            return `${sTxt}<span class="arrow">→</span>${eTxt}`;
+        }
+
+        // ====== 整体状态 ======
+        function maintStatus() {
+            const now = Date.now();
+            const bs = notice.batches.filter(b => b.games.length);
+            const live = bs.filter(b => winState(b, now) === 'live');
+            const up = bs.filter(b => winState(b, now) === 'up');
+            const isWhole = b => b.games.includes('SSP平台') || b.cats.includes('SSP平台');
+            const total = new Set(bs.flatMap(b => b.games)).size;
+            const liveCount = new Set(live.flatMap(b => b.games)).size;
+
+            if (live.length) {
+                const full = live.some(isWhole);
+                const st = full
+                    ? { zh: '全平台维护中', en: 'Full Maintenance', cls: 'st-full live' }
+                    : { zh: '部分维护中', en: 'Partial Maintenance', cls: 'st-partial live' };
+                if (!full) st.extra = `${liveCount} / ${total} 款维护中 · ${liveCount} of ${total} game${total > 1 ? 's' : ''} under maintenance`;
+                const ends = live.map(b => win(b).e).filter(e => e !== null);
+                if (ends.length) {
+                    const d = fmtDuration(Math.min(...ends) - now);
+                    st.hint = `最快 ${d.zh} 后恢复 · Next ends in ${d.en}`;
+                }
+                return st;
+            }
+            if (up.length) {
+                const d = fmtDuration(Math.min(...up.map(b => win(b).s)) - now);
+                return { zh: '即将维护', en: 'Upcoming', cls: 'st-up', hint: `距离开始 ${d.zh} · Starts in ${d.en}` };
+            }
+            return { zh: '维护已完成', en: 'Completed', cls: 'st-done' };
+        }
+
+        // ====== 分类：类别 -> 游戏 -> 时段 ======
+        function groupMaint() {
+            const groups = [], byCat = {};
+            notice.batches.forEach(b => {
+                b.games.forEach(g => {
+                    const cat = (b.cats || []).find(c => splitGames(GAME_DATA[c]).includes(g))
+                        || Object.keys(GAME_DATA).find(c => splitGames(GAME_DATA[c]).includes(g))
+                        || '其他游戏';
+                    if (!byCat[cat]) { byCat[cat] = { cat, games: [], map: {} }; groups.push(byCat[cat]); }
+                    const grp = byCat[cat];
+                    if (!grp.map[g]) { grp.map[g] = { g, wins: [] }; grp.games.push(grp.map[g]); }
+                    if (!grp.map[g].wins.includes(b)) grp.map[g].wins.push(b);
+                });
             });
-            // 2) 手动输入的游戏：自动归到所属类别
-            games.filter(g => !used.has(g)).forEach(g => {
-                const cat = Object.keys(GAME_DATA).find(c => splitGames(GAME_DATA[c]).includes(g));
-                add(cat || '其他游戏', g);
-            });
+            // 依类别固定顺序排列，「其他」放最后
+            const order = Object.keys(GAME_DATA);
+            const rank = c => order.includes(c) ? order.indexOf(c) : 999;
+            groups.sort((a, b) => rank(a.cat) - rank(b.cat));
             return groups;
         }
 
-        // ====== 区块 ======
-        function timeCard(labelZh, labelEn, value, flagOn, flagZh, flagEn, accent) {
-            let body;
-            const t = fmtTime(value);
-            if (flagOn || !t) {
-                body = `<div class="text-2xl font-extrabold text-slate-800">${esc(flagZh)}</div><div class="en">${esc(flagEn)}</div>`;
-            } else {
-                body = `<div class="text-2xl font-extrabold text-slate-800 tabular-nums">${t.time} <span class="text-xs font-bold text-slate-400 align-middle">GMT+8</span></div>
-                        <div class="text-sm font-semibold text-slate-600 mt-0.5">${esc(t.zhDate)}</div>
-                        <div class="en">${esc(t.enDate)}</div>`;
-            }
-            return `<div class="card p-5 border border-slate-100 border-t-4 ${accent}">
-                        <div class="text-xs font-bold text-slate-500 mb-2">${esc(labelZh)} <span class="font-semibold text-slate-400">/ ${esc(labelEn)}</span></div>
-                        ${body}
-                    </div>`;
+        // 一款游戏的状态：任一时段维护中 > 即将 > 完成
+        function gameState(item) {
+            const states = item.wins.map(b => winState(b));
+            return states.includes('live') ? 'live' : states.includes('up') ? 'up' : 'done';
         }
 
-        function gameChip(g) {
-            return `<div class="chip">${bi(g, tr(g), 'text-sm font-bold text-slate-800')}</div>`;
+        function gameCard(item, whole) {
+            const s = gameState(item);
+            const zh = whole ? '该类别全部游戏' : item.g;
+            const en = whole ? 'All games in this category' : tr(item.g);
+            return `<div class="game s-${s}${whole ? ' whole' : ''}">
+                <div class="g-top">
+                    <div class="g-name">${bi(zh, en)}</div>
+                    <span class="g-st s-${s}">${ST_LABEL[s][0]} · ${ST_LABEL[s][1]}</span>
+                </div>
+                ${item.wins.map(b => `<div class="g-time">${windowText(b)}</div>`).join('')}
+            </div>`;
         }
 
-        function categorySection(titleZh, titleEn, groups, emptyZh, emptyEn) {
-            const cards = groups.map(({ cat, games }) => {
+        function maintGamesSection(groups) {
+            const total = groups.reduce((n, g) => n + g.games.length, 0);
+            const cats = groups.map(({ cat, games }) => {
                 const whole = WHOLE_CATEGORIES.includes(cat);
-                const name = cleanName(cat);
-                const inner = whole
-                    ? `<div class="rounded-lg bg-red-50 border border-red-100 px-3 py-2.5">
-                            ${bi('该类别全部游戏', 'All games in this category', 'text-sm font-bold text-red-700', '!text-red-500')}
-                       </div>`
-                    : `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${games.map(gameChip).join('')}</div>`;
-                return `<div class="rounded-xl border border-slate-200 p-4">
-                            <div class="flex items-start justify-between gap-3 mb-3">
-                                <div>${bi(name, catEn(cat), 'text-base font-extrabold text-indigo-700')}</div>
-                                ${whole ? '' : `<span class="shrink-0 text-[11px] font-bold text-slate-500 bg-slate-100 rounded-full px-2.5 py-1">${games.length} 款 / ${games.length} game${games.length > 1 ? 's' : ''}</span>`}
-                            </div>
-                            ${inner}
-                        </div>`;
+                return `<div class="cat">
+                    <div class="cat-head">
+                        <div class="cat-name">${bi(cleanName(cat), catEn(cat))}</div>
+                        ${whole ? '' : `<span class="count">${games.length} 款 / ${games.length} GAME${games.length > 1 ? 'S' : ''}</span>`}
+                    </div>
+                    <div class="games">${games.map(it => gameCard(it, whole)).join('')}</div>
+                </div>`;
             }).join('');
-            return `<div class="card p-6 border border-slate-100">
-                        <div class="mb-4">${bi(titleZh, titleEn, 'text-lg font-extrabold text-slate-800')}</div>
-                        <div class="space-y-3">${cards || `<div class="text-sm text-slate-400">${esc(emptyZh)} / ${esc(emptyEn)}</div>`}</div>
-                    </div>`;
+            return `<section class="card">
+                <div class="sec-title"><h2>${bi('维护游戏', 'Games Under Maintenance')}</h2><span class="count">${total} 款 / ${total} GAMES</span></div>
+                ${cats || `<div class="empty">${bi('待定', 'To be announced')}</div>`}
+            </section>`;
         }
 
-        function listSection(titleZh, titleEn, items) {
-            return `<div class="card p-6 border border-slate-100">
-                        <div class="mb-3">${bi(titleZh, titleEn, 'text-base font-extrabold text-slate-800')}</div>
-                        <ul class="space-y-3">${items.map(([zh, en]) => `<li class="flex gap-2"><span class="text-indigo-500 font-bold">◎</span><div>${bi(zh, en, 'text-sm text-slate-700 font-semibold')}</div></li>`).join('')}</ul>
-                    </div>`;
+        // ====== 区块 ======
+        function timeCell(cls, zhLbl, enLbl, value, flag, flagZh, flagEn) {
+            const t = fmtFull(value);
+            const body = (flag || !t)
+                ? `<div class="tbig">${esc(flagZh)}</div><div class="tdate"><span class="en">${esc(flagEn)}</span></div>`
+                : `<div class="tbig">${t.time}<small>GMT+8</small></div><div class="tdate">${esc(t.zh)}<span class="en">${esc(t.en)}</span></div>`;
+            return `<div class="tcell ${cls}"><div class="t-eyebrow">${esc(zhLbl)}<span class="en">/ ${esc(enLbl)}</span></div>${body}</div>`;
+        }
+
+        function maintTimes() {
+            const withGames = notice.batches.filter(b => b.games.length);
+            const bs = withGames.length ? withGames : notice.batches;
+            const first = bs.reduce((a, b) => win(b).s < win(a).s ? b : a, bs[0]);           // 最早开始
+            const anyPending = bs.some(b => win(b).e === null);                                // 任一待定 → 待定
+            const last = anyPending ? null : bs.reduce((a, b) => win(b).e > win(a).e ? b : a, bs[0]); // 最晚结束
+            const distinct = new Set(bs.map(b => JSON.stringify([b.start, b.end]))).size;
+            return `<div class="times">
+                ${timeCell('start', '开始维护时间', 'Maintenance Start', first.start.value, first.start.immediate, '即刻', 'Immediately')}
+                ${timeCell('end', '结束维护时间', 'Maintenance End', last ? last.end.value : '', !last, '待定', 'To Be Announced')}
+                ${distinct > 1 ? `<div class="times-note">${bi('各游戏维护时间不同，上方为最早开始与最晚结束时间，各游戏时间详见下方清单。', 'Maintenance times vary by game. Shown above are the earliest start and latest end; see each game below for its own time.')}</div>` : ''}
+            </div>`;
+        }
+
+        function notesSection(zh, en, items) {
+            return `<section class="card">
+                <div class="sec-title"><h2>${bi(zh, en)}</h2></div>
+                <ul class="notes">${items.map(([z, e]) => `<li><div>${bi(z, e)}</div></li>`).join('')}</ul>
+            </section>`;
         }
 
         function render() {
             if (!notice) {
-                app.innerHTML = `<div class="card p-10 text-center border border-slate-100">
-                    ${bi('目前没有公告', 'No announcement at the moment', 'text-lg font-bold text-slate-700')}
-                </div>`;
+                app.innerHTML = `<section class="card empty">${bi('目前没有公告', 'No announcement at the moment')}</section>`;
                 return;
             }
-
             const isMaint = notice.mode === 'maint';
             const platform = notice.platform || 'SSP平台';
-            const platformEn = tr(platform);
-            const st = getStatus();
+            const typeEn = NOTICE_TYPE_EN[notice.noticeType] || '';
 
-            let hintHtml = '';
-            if (st.hint) {
-                const d = fmtDuration(st.hint[2]);
-                hintHtml = `<span class="text-xs text-slate-500">${st.hint[0]} ${d.zh} · ${st.hint[1]} ${d.en}</span>`;
+            let st;
+            if (isMaint) st = maintStatus();
+            else {
+                const s = (notice.start.immediate || !parseLocal(notice.start.value)) ? (notice.publishedAt || 0) : gmt8ToTimestamp(notice.start.value);
+                st = Date.now() < s
+                    ? { zh: '即将上线', en: 'Coming Soon', cls: 'st-up', hint: (d => `距离上线 ${d.zh} · Launches in ${d.en}`)(fmtDuration(s - Date.now())) }
+                    : { zh: '已上线', en: 'Live', cls: 'st-done' };
             }
 
-            let html = `
-                <div class="card p-6 border border-slate-100">
-                    <div class="flex flex-wrap items-center gap-2 mb-4">
-                        <span class="bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1.5 rounded-lg shadow-sm">${esc(platform)}</span>
-                        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${st.cls}">
-                            <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${esc(st.zh)} · ${esc(st.en)}
-                        </span>
-                        ${hintHtml}
-                    </div>
-                    ${bi(notice.noticeType, NOTICE_TYPE_EN[notice.noticeType] || '', 'text-2xl md:text-3xl font-extrabold text-slate-800', 'text-base mt-1')}
-                    <div class="mt-4 pt-4 border-t border-slate-100 text-sm text-slate-600">
-                        ${bi(`尊敬的客户您好，兹通知您【${platform}】${notice.noticeType}。`,
-                             `Dear valued partner, please be informed of the following ${(NOTICE_TYPE_EN[notice.noticeType] || 'notice').toLowerCase()} for ${platformEn || platform}.`)}
-                    </div>
-                </div>`;
+            let html = `<section class="card">
+                <div class="head-row">
+                    <span class="code"><b>${esc(platform)}</b> · NOTICE</span>
+                    <span class="status ${st.cls}"><i></i>${esc(st.zh)}<span class="en">· ${esc(st.en)}</span></span>
+                    ${st.hint ? `<span class="hint">${esc(st.hint)}</span>` : ''}
+                </div>
+                ${st.extra ? `<div class="hint" style="margin:-6px 0 12px">${esc(st.extra)}</div>` : ''}
+                <h1>${bi(notice.noticeType, typeEn)}</h1>
+                <div class="greet">${bi(`尊敬的客户您好，兹通知您【${platform}】${notice.noticeType}。`,
+                    `Dear valued partner, please be informed of the following ${(typeEn || 'notice').toLowerCase()} for ${tr(platform) || platform}.`)}</div>
+            </section>`;
 
             if (isMaint) {
-                html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    ${timeCard('开始维护时间', 'Maintenance Start', notice.start.value, notice.start.immediate, '即刻', 'Immediately', 'border-t-amber-400')}
-                    ${timeCard('结束维护时间', 'Maintenance End', notice.end.value, notice.end.pending, '待定', 'To Be Announced', 'border-t-emerald-400')}
-                </div>`;
-                html += categorySection('维护游戏', 'Games Under Maintenance', groupGames(notice.games || []), '待定', 'To be announced');
-                html += listSection('温馨提醒', 'Kind Reminder', [
+                html += maintTimes();
+                html += maintGamesSection(groupMaint());
+                html += notesSection('温馨提醒', 'Kind Reminder', [
                     ['维护期间内，维护产品将无法使用。', 'During the maintenance period, the affected products will be unavailable.'],
                     ['维护时间有任何异动，将会另行通知。', 'Any changes to the maintenance schedule will be announced separately.']
                 ]);
             } else if (notice.mode === 'dsg') {
                 const names = splitGames(notice.dsg && notice.dsg.name);
                 const ens = splitGames(notice.dsg && notice.dsg.nameEn);
-                ens.forEach((en, i) => { if (names[i]) { notice.customEn = notice.customEn || {}; notice.customEn[names[i]] = notice.customEn[names[i]] || en; } });
-                html += timeCard('上线时间', 'Launch Time', notice.start.value, notice.start.immediate, '即刻', 'Immediately', 'border-t-indigo-400');
-                html += categorySection('新增游戏', 'New Games', groupGames(names), '待定', 'To be announced');
-                html += listSection('注意事项', 'Notes', [
-                    ['以上游戏已默认为「开启」，若贵司需要调整设置，可至后台于「游戏管理」->「游戏设置」修改。',
-                     'The above games are enabled by default. To adjust, go to Back Office → "Game Management" → "Game Settings".']
-                ]);
+                notice.customEn = notice.customEn || {};
+                names.forEach((n, i) => { if (ens[i] && !notice.customEn[n]) notice.customEn[n] = ens[i]; });
+                html += `<div class="times one">${timeCell('start', '上线时间', 'Launch Time', notice.start.value, notice.start.immediate, '即刻', 'Immediately')}</div>`;
+                html += `<section class="card"><div class="sec-title"><h2>${bi('新增游戏', 'New Games')}</h2><span class="count">${names.length} 款 / ${names.length} GAMES</span></div>
+                    <div class="cat"><div class="games">${names.map(n => `<div class="game"><div class="g-name">${bi(n, tr(n))}</div></div>`).join('') || `<div class="game"><div class="g-name">${bi('待定', 'TBA')}</div></div>`}</div></div>
+                </section>`;
+                html += notesSection('注意事项', 'Notes', [[
+                    '以上游戏已默认为「开启」，若贵司需要调整设置，可至后台于「游戏管理」->「游戏设置」修改。',
+                    'The above games are enabled by default. To adjust, go to Back Office → "Game Management" → "Game Settings".'
+                ]]);
             } else {
                 const g = notice.ssp || {};
-                const rows = [
-                    ['名称(简中)', 'Name (Chinese)', g.cn],
-                    ['名称(英)', 'Name (English)', g.en],
-                    ['GameID', 'Game ID', g.id]
-                ];
+                const rows = [['名称(简中)', 'Name (Chinese)', g.cn], ['名称(英)', 'Name (English)', g.en], ['GameID', 'Game ID', g.id]];
                 if (g.type) rows.push(['游戏类型', 'Game Type', g.type.split('、').map(t => catEn(t) ? `${t} / ${catEn(t)}` : t).join('、')]);
                 rows.push(['图标', 'Icon', '如附件 / See attachment']);
-                html += timeCard('上线时间', 'Release Time', notice.start.value, notice.start.immediate, '即刻', 'Immediately', 'border-t-sky-400');
-                html += `<div class="card p-6 border border-slate-100">
-                    <div class="mb-4">${bi('游戏资讯', 'Game Information', 'text-lg font-extrabold text-slate-800')}</div>
-                    <div class="divide-y divide-slate-100">
-                        ${rows.map(([zh, en, val]) => `<div class="grid grid-cols-5 gap-3 py-2.5">
-                            <div class="col-span-2">${bi(zh, en, 'text-xs font-bold text-slate-500', 'text-[11px]')}</div>
-                            <div class="col-span-3 text-sm font-semibold text-slate-800 break-words">${esc(val || '-')}</div>
-                        </div>`).join('')}
-                    </div>
-                </div>`;
-                html += listSection('注意事项', 'Notes', [
-                    ['请贵司务必更新，若未更新，将无法进行娱乐。', 'Please make sure to update accordingly; otherwise the game will not be playable.']
-                ]);
+                html += `<div class="times one">${timeCell('start', '上线时间', 'Release Time', notice.start.value, notice.start.immediate, '即刻', 'Immediately')}</div>`;
+                html += `<section class="card"><div class="sec-title"><h2>${bi('游戏资讯', 'Game Information')}</h2></div>
+                    ${rows.map(([z, e, v]) => `<div class="info-row"><div class="k">${bi(z, e)}</div><div class="v">${esc(v || '-')}</div></div>`).join('')}
+                </section>`;
+                html += notesSection('注意事项', 'Notes', [[
+                    '请贵司务必更新，若未更新，将无法进行娱乐。', 'Please make sure to update accordingly; otherwise the game will not be playable.'
+                ]]);
             }
 
-            html += `<div class="text-center text-sm text-slate-500 py-2">
-                ${bi('若有任何问题欢迎随时与我们联系，谢谢您！', 'If you have any questions, please feel free to contact us. Thank you!')}
-            </div>`;
-
+            html += `<div class="foot">${bi('若有任何问题欢迎随时与我们联系，谢谢您！', 'If you have any questions, please feel free to contact us. Thank you!')}</div>`;
             app.innerHTML = html;
         }
 
         function refresh() { notice = loadNotice(); render(); }
-
         window.addEventListener('hashchange', refresh);
         window.addEventListener('storage', e => { if (e.key === STORAGE_KEY && !location.hash.includes('d=')) refresh(); });
-        setInterval(render, 30000); // 状态 / 倒数每 30 秒更新
+        setInterval(render, 30000); // 状态每 30 秒更新
+
+        // GMT+8 时钟
+        const clock = document.getElementById('clock');
+        function tick() {
+            const d = new Date(Date.now() + 8 * 3600000);
+            clock.textContent = `${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        }
+        tick(); setInterval(tick, 1000);
+
         refresh();
     </script>
 </body>

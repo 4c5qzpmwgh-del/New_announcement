@@ -4,210 +4,192 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SSP 公告生成 (后台)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23E4570F'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="assets/tailwind.css">
+    <link rel="stylesheet" href="assets/theme.css">
     <style>
-        body { background-color: #f0f4f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-        .card { background: white; border-radius: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04); }
+        .card { background: var(--c-surface); border-radius: var(--r-lg); border: 1px solid var(--c-line-2); border-top: 3px solid var(--c-ink); }
+        .sec-label { display:flex; align-items:center; gap:8px; font-size: 14px; font-weight: 800; color: var(--c-ink); margin-bottom: 10px; }
+        .sec-label .n { font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--c-surface); background: var(--c-accent); padding: 1px 5px; }
         .cat-checkbox { display: none; }
         .cat-label {
             display: inline-flex; align-items: center; justify-content: center;
-            padding: 6px 16px; border: 1px solid #e2e8f0; border-radius: 9999px;
-            font-size: 13px; color: #64748b; background-color: #ffffff;
+            padding: 6px 14px; border: 1px solid var(--c-line-2); border-radius: var(--r);
+            font-size: 13px; font-weight: 600; color: var(--c-ink-2); background-color: var(--c-surface);
             cursor: pointer; transition: all 0.2s ease; user-select: none;
         }
-        .cat-label:hover { border-color: #6366f1; color: #4f46e5; }
-        .cat-checkbox:checked + .cat-label {
-            background-color: #4f46e5; border-color: #4f46e5; color: #ffffff;
-            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
-        }
-        .mode-btn {
-            border-radius: 9999px; font-size: 13px; font-weight: 600; padding: 6px 18px;
-            border: 1px solid #e2e8f0; transition: all 0.2s; cursor: pointer;
-        }
-        .mode-btn.active-dsg { background-color: #4f46e5; border-color: #4f46e5; color: #ffffff; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3); }
-        .mode-btn.active-ssp { background-color: #0284c7; border-color: #0284c7; color: #ffffff; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3); }
-        .mode-btn.active-maint { background-color: #1e293b; border-color: #1e293b; color: #ffffff; box-shadow: 0 2px 6px rgba(30, 41, 59, 0.3); }
-        .tab-btn { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 6px; color: #64748b; }
-        .tab-btn.active { background-color: #eef2ff; color: #4f46e5; }
-        input:disabled { background-color: #f1f5f9; cursor: not-allowed; opacity: 0.7; }
+        .cat-label.sm { padding: 4px 10px; font-size: 12px; }
+        .cat-label:hover { border-color: var(--c-ink); color: var(--c-ink); background: var(--c-surface-2); }
+        .cat-checkbox:checked + .cat-label { background-color: var(--c-ink); border-color: var(--c-ink); color: var(--c-surface); }
+        .cat-checkbox:checked + .cat-label::before { content: ""; width: 6px; height: 6px; background: var(--c-accent); border-radius: 1px; margin-right: 7px; }
+        .mode-seg { display: inline-flex; border: 1px solid var(--c-line-2); border-radius: var(--r); padding: 2px; background: var(--c-surface-2); gap: 2px; flex-wrap: wrap; }
+        .mode-btn { border-radius: 0; font-size: 13px; font-weight: 700; padding: 7px 14px; background: transparent; color: var(--c-muted); transition: background .15s, color .15s; cursor: pointer; }
+        .mode-btn:hover { color: var(--c-ink); }
+        .mode-btn.active { background: var(--c-ink); color: var(--c-surface); }
+        .mode-btn .k { font-family: var(--f-mono); font-size: 10px; opacity: .6; margin-right: 6px; }
+        .field { width: 100%; border: 1px solid var(--c-line-2); border-radius: var(--r); padding: 9px 10px; font-size: 14px; background: var(--c-surface); outline: none; }
+        .field.sm { padding: 7px 8px; font-size: 12px; }
+        .lbl { display: block; font-size: 12px; font-weight: 700; color: var(--c-muted); margin-bottom: 4px; }
+        .btn-ghost { border: 1px solid var(--c-line-2); background: var(--c-surface-2); color: var(--c-ink-2); font-size: 12px; font-weight: 700; padding: 0 12px; }
+        .btn-ghost:hover { border-color: var(--c-ink); color: var(--c-ink); }
+        .btn-ink { background: var(--c-ink); color: var(--c-surface); font-weight: 700; font-size: 13px; padding: 8px 16px; transition: background .15s; }
+        .btn-ink:hover { background: var(--c-accent); }
+        .btn-line { border: 1px solid var(--c-ink); color: var(--c-ink); background: var(--c-surface); font-weight: 700; font-size: 13px; padding: 8px 16px; }
+        .btn-line:hover { background: var(--c-ink); color: var(--c-surface); }
+        input:disabled { background-color: var(--c-bg); cursor: not-allowed; opacity: 0.7; }
+
+        /* 维护时段 */
+        .batch { border: 1px solid var(--c-line-2); border-left: 4px solid var(--c-ink); background: var(--c-surface); padding: 14px; }
+        .batch-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .batch-tag { font-family: var(--f-mono); font-size: 11px; font-weight: 700; letter-spacing: .08em; background: var(--c-ink); color: var(--c-surface); padding: 2px 7px; }
+        .batch-tag b { color: var(--c-accent); }
+        .batch-sum { font-size: 12px; color: var(--c-muted); }
+        .batch-del { margin-left: auto; font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--c-danger); border: 1px solid var(--c-line-2); padding: 2px 8px; background: var(--c-surface); }
+        .batch-del:hover { border-color: var(--c-danger); background: var(--c-danger); color: var(--c-surface); }
+        .add-batch { width: 100%; border: 1px dashed var(--c-line-2); padding: 11px; font-size: 13px; font-weight: 700; color: var(--c-ink-2); background: transparent; }
+        .add-batch:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-surface); }
+        .add-batch .plus { font-family: var(--f-mono); color: var(--c-accent); margin-right: 6px; }
+
+        .tab-btn { font-family: var(--f-mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 5px 10px; color: var(--c-muted); border: 1px solid transparent; }
+        .tab-btn.active { color: var(--c-ink); border-color: var(--c-ink); background: var(--c-surface-2); }
+        #output { font-family: var(--f-mono); }
     </style>
 </head>
-<body class="p-4 md:p-8">
+<body class="px-4 py-6 md:px-6 md:py-7">
     <div class="max-w-6xl mx-auto">
-        <!-- 標題 -->
-        <div class="flex items-center gap-3 mb-6">
-            <span class="bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1.5 rounded-lg shadow-sm">SSP</span>
-            <h1 class="text-2xl font-extrabold text-slate-800">公告生成</h1>
-            <span class="text-xs font-bold text-slate-400 bg-white border border-slate-200 px-2 py-1 rounded-md">后台</span>
-            <a href="notice.html" target="_blank" class="ml-auto text-xs font-bold text-indigo-600 hover:underline">打开业主公告页 ↗</a>
+        <div class="tool-head">
+            <div>
+                <div class="tool-code">SSP · Notice Admin</div>
+                <h1>SSP 公告生成</h1>
+                <p>后台：生成文字公告，同时发布双语业主公告页。不同时间维护的游戏请分开新增维护时段。</p>
+            </div>
+            <a href="notice.html" target="_blank" class="btn-line">打开业主公告页 ↗</a>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- 左側操作表單 -->
+            <!-- 左侧操作表单 -->
             <div class="lg:col-span-7 space-y-6">
-                <div class="card p-6 border border-slate-100 space-y-5">
-                    
-                    <!-- 1. 選擇類別 -->
+                <div class="card p-6 space-y-5">
+
+                    <div class="notice is-danger">
+                        <ul>
+                            <li><span>SSP 全平台维护时，<strong>DSG 请同步发送 PG 维护</strong>！</span></li>
+                            <li><span>若有维护，请同步至<strong>【NB 游戏公告通知群】</strong>！</span></li>
+                            <li><span>越南百人-斗鸡 26.11.04 已上线所有包网，SSP 后台【斗鸡】游戏显示为【斗鸡大会】</span></li>
+                            <li><span>棋牌百人-森林舞会澳6版 26.12.02 仅上线 DSG，发送其余包网公告请手动删除。</span></li>
+                        </ul>
+                    </div>
+
+                    <!-- 01 公告模式 -->
                     <div>
-                        <label class="block text-sm font-bold text-slate-800 mb-3">1. 選擇類別 (可多選)</label>
-                        <div class="flex flex-wrap gap-2.5" id="categoryGroup">
-                            <input type="checkbox" id="cat1" class="cat-checkbox" value="捕鱼游戏"><label for="cat1" class="cat-label">捕鱼游戏</label>
-                            <input type="checkbox" id="cat2" class="cat-checkbox" value="棋牌对战"><label for="cat2" class="cat-label">棋牌对战</label>
-                            <input type="checkbox" id="cat3" class="cat-checkbox" value="棋牌百人"><label for="cat3" class="cat-label">棋牌百人</label>
-                            <input type="checkbox" id="cat4" class="cat-checkbox" value="街机游戏"><label for="cat4" class="cat-label">街机游戏</label>
-                            <input type="checkbox" id="cat14" class="cat-checkbox" value="越南棋牌-百人类"><label for="cat14" class="cat-label">越南棋牌-百人类</label>
-                            <input type="checkbox" id="cat5" class="cat-checkbox" value="老虎机"><label for="cat5" class="cat-label">老虎机</label>
-                            <input type="checkbox" id="cat6" class="cat-checkbox" value="真人对战"><label for="cat6" class="cat-label">真人对战</label>
-                            <input type="checkbox" id="cat7" class="cat-checkbox" value="电子彩票"><label for="cat7" class="cat-label">电子彩票</label>
-                            <input type="checkbox" id="cat8" class="cat-checkbox" value="刮刮卡"><label for="cat8" class="cat-label">刮刮卡</label>
-                            <input type="checkbox" id="cat9" class="cat-checkbox" value="特色游戏"><label for="cat9" class="cat-label">特色游戏</label>
-                            <input type="checkbox" id="cat10" class="cat-checkbox" value="SSP棋牌(所有棋牌不分類)"><label for="cat10" class="cat-label">SSP棋牌</label>
-                            <input type="checkbox" id="cat11" class="cat-checkbox" value="SSP電子"><label for="cat11" class="cat-label">SSP電子</label>
-                            <input type="checkbox" id="cat12" class="cat-checkbox" value="SSP捕魚"><label for="cat12" class="cat-label">SSP捕魚</label>
-                            <input type="checkbox" id="cat13" class="cat-checkbox" value="SSP平台"><label for="cat13" class="cat-label">SSP平台(全平台)</label>
+                        <label class="sec-label"><span class="n">01</span>公告模式</label>
+                        <div class="mode-seg">
+                            <button type="button" id="btnModeDsg" onclick="selectMode('dsg')" class="mode-btn"><span class="k">A</span>新游戏上线 (DSG)</button>
+                            <button type="button" id="btnModeSsp" onclick="selectMode('ssp')" class="mode-btn"><span class="k">B</span>新游戏上线 (SSP)</button>
+                            <button type="button" id="btnModeMaint" onclick="selectMode('maint')" class="mode-btn active"><span class="k">C</span>例行 / 临时维护</button>
                         </div>
                     </div>
 
-                    <!-- 警告提示標語 (紅字加粗) -->
-                    <div class="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2">
-                        <div class="text-red-600 font-extrabold text-sm tracking-wide space-y-1">
-                            <div>⚠️ SSP全平台维护时，DSG请同步发送PG维护！！！</div>
-                            <div>⚠️ 若有维护，请同步至【NB 游戏公告通知群】！！！</div>
-                            <div>⚠️ 越南百人-斗鸡 26.11.04已上线所有包网，SSP后台【斗鸡】游戏显示为【斗鸡大会】</div>
-                            <div>⚠️ 棋牌百人-森林舞会澳6版 26.12.02 仅上线 DSG 发送其余包网公告请手动删除。</div>
-                        </div>
-                    </div>
-
-                    <!-- 模式快捷切換 -->
-                    <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
-                        <button type="button" id="btnModeDsg" onclick="selectMode('dsg')" class="mode-btn text-orange-600 bg-orange-50 border-orange-200">
-                            新游戏上线(DSG)
-                        </button>
-                        <button type="button" id="btnModeSsp" onclick="selectMode('ssp')" class="mode-btn text-cyan-700 bg-cyan-50 border-cyan-200 flex items-center gap-1">
-                            🚀 新游戏上线(SSP)
-                        </button>
-                        <button type="button" id="btnModeMaint" onclick="selectMode('maint')" class="mode-btn active-maint flex items-center gap-1">
-                            🛠️ 例行/临时维护
-                        </button>
-                    </div>
-
-                    <!-- 平台與公告類型 -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1">平台名称</label>
-                            <input type="text" id="platform" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm outline-none focus:border-indigo-500" value="SSP平台">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1">公告類型</label>
-                            <select id="noticeType" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm outline-none bg-white focus:border-indigo-500">
-                                <option value="例行维护通知">例行维护通知</option>
-                                <option value="临时维护通知">临时维护通知</option>
-                                <option value="新游戏上线通知">新游戏上线通知</option>
-                                <option value="新游戏上架通知">新游戏上架通知</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- 【DSG 游戏资讯手动填写】 -->
-                    <div id="dsgGameSection" class="hidden p-4 bg-orange-50/60 border border-orange-200 rounded-xl space-y-2">
-                        <span class="text-xs font-bold text-red-600">【DSG 游戏资讯手动填写】</span>
-                        <div>
-                            <label class="block text-[11px] text-red-500 font-semibold mb-1">新增游戏名称</label>
-                            <input type="text" id="dsgGameName" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white outline-none focus:border-orange-400" placeholder="请输入游戏名称 (例如: 财神到)" value="">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] text-red-500 font-semibold mb-1">英文名称 (业主页显示，可留空)</label>
-                            <input type="text" id="dsgGameNameEn" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white outline-none focus:border-orange-400" placeholder="例如: God of Wealth Arrives (多个游戏以、分隔)" value="">
-                        </div>
-                    </div>
-
-                    <!-- 【SSP 游戏资讯手动填写】 -->
-                    <div id="newGameSection" class="hidden p-4 bg-cyan-50/50 border border-cyan-100 rounded-xl space-y-3">
-                        <span class="text-xs font-bold text-cyan-800">【SSP 游戏资讯手动填写】</span>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <!-- 02 平台与公告类型 -->
+                    <div class="pt-4 border-t border-slate-200">
+                        <label class="sec-label"><span class="n">02</span>平台与类型</label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-[11px] text-slate-500 mb-1">名称(简中)</label>
-                                <input type="text" id="gameCn" class="w-full border border-slate-200 rounded-md p-2 text-sm bg-white" placeholder="请输入名称" value="">
+                                <label class="lbl">平台名称</label>
+                                <input type="text" id="platform" class="field" value="SSP平台">
                             </div>
                             <div>
-                                <label class="block text-[11px] text-slate-500 mb-1">名称(英)</label>
-                                <input type="text" id="gameEn" class="w-full border border-slate-200 rounded-md p-2 text-sm bg-white" placeholder="请输入英文名称" value="">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-500 mb-1">GameID</label>
-                                <input type="text" id="gameId" class="w-full border border-slate-200 rounded-md p-2 text-sm bg-white" placeholder="请输入GameID" value="">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] text-slate-500 mb-1">游戏类型 (点击上方自动带入)</label>
-                                <input type="text" id="gameCategoryText" class="w-full border border-slate-200 rounded-md p-2 text-sm bg-white" placeholder="若留空则不显示" value="">
+                                <label class="lbl">公告类型</label>
+                                <select id="noticeType" class="field">
+                                    <option value="例行维护通知">例行维护通知</option>
+                                    <option value="临时维护通知">临时维护通知</option>
+                                    <option value="新游戏上线通知">新游戏上线通知</option>
+                                    <option value="新游戏上架通知">新游戏上架通知</option>
+                                </select>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 维护游戏清單 (維護模式使用) -->
-                    <div id="maintSection">
-                        <label class="block text-xs font-bold text-slate-500 mb-1">维护游戏清單 (勾选上方类别自动带入或自行编辑)</label>
-                        <textarea id="gameList" rows="3" class="w-full border border-slate-200 rounded-lg p-2.5 text-sm outline-none focus:border-indigo-500" placeholder="请选择或输入维护游戏"></textarea>
+                    <!-- 03 维护时段 (维护模式) -->
+                    <div id="maintSection" class="pt-4 border-t border-slate-200">
+                        <label class="sec-label"><span class="n">03</span>维护时段 <span class="font-normal text-slate-400 text-xs">每个时段可多选类别；维护时间不同的游戏请新增时段</span></label>
+                        <div id="batchList" class="space-y-3"></div>
+                        <button type="button" class="add-batch mt-3" onclick="addBatch()"><span class="plus">+</span>新增维护时段（不同维护时间的游戏）</button>
                     </div>
 
-                    <!-- 時間設置 -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    <!-- 03 新游戏 (DSG / SSP 模式) -->
+                    <div id="newGameWrap" class="hidden pt-4 border-t border-slate-200 space-y-4">
+                        <label class="sec-label"><span class="n">03</span>新游戏资讯</label>
                         <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1">开始/上线时间</label>
+                            <label class="lbl">选择类别 (可多选)</label>
+                            <div class="flex flex-wrap gap-2" id="categoryGroup"></div>
+                        </div>
+
+                        <div id="dsgGameSection" class="p-4 bg-slate-50 border border-slate-200 space-y-3">
+                            <span class="t-eyebrow">DSG 游戏资讯 · 手动填写</span>
+                            <div>
+                                <label class="lbl">新增游戏名称</label>
+                                <input type="text" id="dsgGameName" class="field" placeholder="请输入游戏名称 (例如: 财神到)">
+                            </div>
+                            <div>
+                                <label class="lbl">英文名称 (业主页显示，可留空)</label>
+                                <input type="text" id="dsgGameNameEn" class="field" placeholder="例如: God of Wealth Arrives (多个游戏以、分隔)">
+                            </div>
+                        </div>
+
+                        <div id="newGameSection" class="p-4 bg-slate-50 border border-slate-200 space-y-3">
+                            <span class="t-eyebrow">SSP 游戏资讯 · 手动填写</span>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div><label class="lbl">名称(简中)</label><input type="text" id="gameCn" class="field sm" placeholder="请输入名称"></div>
+                                <div><label class="lbl">名称(英)</label><input type="text" id="gameEn" class="field sm" placeholder="请输入英文名称"></div>
+                                <div><label class="lbl">GameID</label><input type="text" id="gameId" class="field sm" placeholder="请输入GameID"></div>
+                                <div><label class="lbl">游戏类型</label><input type="text" id="gameCategoryText" class="field sm" placeholder="若留空则不显示"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="lbl">上线时间</label>
                             <div class="flex gap-1.5">
-                                <input type="datetime-local" id="startTimePicker" class="flex-1 border border-slate-200 rounded-lg p-2 text-xs">
-                                <button type="button" onclick="setStartNow()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 rounded-lg font-medium">即刻</button>
+                                <input type="datetime-local" id="startTimePicker" class="field sm flex-1">
+                                <button type="button" onclick="setStartNow()" class="btn-ghost">即刻</button>
                             </div>
                             <label class="inline-flex items-center mt-1 text-xs text-slate-500 cursor-pointer">
-                                <input type="checkbox" id="startImmediate" class="mr-1 rounded text-indigo-600"> 鎖定為「即刻」
-                            </label>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-slate-500 mb-1">完成时间</label>
-                            <div class="flex gap-1.5">
-                                <input type="datetime-local" id="endTimePicker" class="flex-1 border border-slate-200 rounded-lg p-2 text-xs">
-                                <button type="button" onclick="setEndPending()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-3 rounded-lg font-medium">待定</button>
-                            </div>
-                            <label class="inline-flex items-center mt-1 text-xs text-slate-500 cursor-pointer">
-                                <input type="checkbox" id="endPending" class="mr-1 rounded text-indigo-600"> 鎖定為「待定」
+                                <input type="checkbox" id="startImmediate" class="mr-1"> 锁定为「即刻」
                             </label>
                         </div>
                     </div>
 
                     <!-- 补充英文翻译 -->
-                    <details class="pt-1 border-t border-slate-100">
-                        <summary class="text-xs font-bold text-slate-500 cursor-pointer pt-3">补充英文翻译 (业主页使用，内建字典没有的游戏才需要填)</summary>
-                        <textarea id="customEn" rows="3" class="mt-2 w-full border border-slate-200 rounded-lg p-2.5 text-sm outline-none focus:border-indigo-500" placeholder="格式：中文=English，每行一组&#10;例如：财神到=God of Wealth Arrives"></textarea>
-                        <p id="missingEn" class="text-[11px] text-amber-600 mt-1"></p>
+                    <details class="pt-1 border-t border-slate-200">
+                        <summary class="text-xs font-bold text-slate-500 cursor-pointer pt-3">补充英文翻译（业主页使用，内建字典没有的游戏才需要填）</summary>
+                        <textarea id="customEn" rows="3" class="field mt-2" placeholder="格式：中文=English，每行一组&#10;例如：财神到=God of Wealth Arrives"></textarea>
                     </details>
+                    <p id="missingEn" class="text-xs font-semibold text-amber-600 -mt-2"></p>
 
-                    <!-- 发布到业主页 -->
-                    <div class="p-4 bg-indigo-50/60 border border-indigo-100 rounded-xl space-y-2">
-                        <span class="text-xs font-bold text-indigo-700">【发布到业主公告页】</span>
+                    <!-- 发布 -->
+                    <div class="pt-4 border-t border-slate-200">
+                        <label class="sec-label"><span class="n">04</span>发布到业主公告页</label>
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="publishNotice()" id="publishBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition active:scale-95 shadow-sm">发布并打开业主页</button>
-                            <button type="button" onclick="copyOwnerLink()" id="copyLinkBtn" class="bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 font-bold px-4 py-2 rounded-lg text-sm transition active:scale-95">複製业主页链接</button>
+                            <button type="button" onclick="publishNotice()" id="publishBtn" class="btn-ink">发布并打开业主页</button>
+                            <button type="button" onclick="copyOwnerLink()" id="copyLinkBtn" class="btn-line">複製业主页链接</button>
                         </div>
-                        <p class="text-[11px] text-slate-500">链接内已包含本次公告内容，直接发给业主即可；同一浏览器打开的业主页也会即时同步。</p>
+                        <p class="text-xs text-slate-500 mt-2">链接内已包含本次公告内容，直接发给业主即可；同一浏览器打开的业主页也会即时同步。</p>
                     </div>
-
                 </div>
             </div>
 
-            <!-- 右側預覽區 -->
+            <!-- 右侧预览 -->
             <div class="lg:col-span-5">
-                <div class="card p-6 border border-slate-100 sticky top-6">
-                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                <div class="card p-6 sticky top-6">
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-200">
                         <div class="flex gap-1">
                             <button type="button" id="tabText" onclick="switchTab('text')" class="tab-btn active">文字公告</button>
                             <button type="button" id="tabOwner" onclick="switchTab('owner')" class="tab-btn">业主页预览</button>
                         </div>
-                        <button onclick="copyText()" id="copyBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-lg text-sm transition active:scale-95 shadow-md">
-                            複製全文
-                        </button>
+                        <button onclick="copyText()" id="copyBtn" class="btn-ink">複製全文</button>
                     </div>
-                    <div id="output" class="text-slate-700 whitespace-pre-wrap leading-relaxed text-sm font-mono min-h-[380px]"></div>
-                    <iframe id="ownerFrame" title="业主页预览" class="hidden w-full rounded-lg border border-slate-200" style="height: 640px;"></iframe>
+                    <div id="output" class="text-slate-700 whitespace-pre-wrap leading-relaxed text-sm min-h-[380px]"></div>
+                    <iframe id="ownerFrame" title="业主页预览" class="hidden w-full border border-slate-300" style="height: 680px;"></iframe>
                 </div>
             </div>
         </div>
@@ -216,36 +198,122 @@
     <script src="js/data.js"></script>
     <script>
         const el = id => document.getElementById(id);
-
-        const gameData = GAME_DATA;
+        const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const CATS = Object.keys(GAME_DATA);
+        const SLOT_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
         let currentMode = 'maint';
 
+        // ====== 维护时段 ======
+        let batches = [];
+        let batchSeq = 0;
+
+        function newBatch(from) {
+            return {
+                uid: ++batchSeq,
+                cats: [],
+                games: '',
+                startImmediate: from ? from.startImmediate : false,
+                start: from ? from.start : nowGmt8Value(),
+                endPending: from ? from.endPending : false,
+                end: from ? from.end : nowGmt8Value(7200000)
+            };
+        }
+
+        function addBatch() {
+            batches.push(newBatch(batches[batches.length - 1]));
+            renderBatches();
+            generate();
+        }
+
+        function removeBatch(i) {
+            if (batches.length <= 1) return;
+            batches.splice(i, 1);
+            renderBatches();
+            generate();
+        }
+
+        function batchSummary(b) {
+            const n = splitGames(b.games).length;
+            const s = b.startImmediate ? '即刻' : formatDate(b.start);
+            const e = b.endPending ? '待定' : formatDate(b.end);
+            return `${n} 款游戏 · ${s || '即刻'} → ${e || '待定'}`;
+        }
+
+        function renderBatches() {
+            el('batchList').innerHTML = batches.map((b, i) => `
+                <div class="batch" data-i="${i}">
+                    <div class="batch-head">
+                        <span class="batch-tag">时段 <b>${SLOT_NAMES[i] || i + 1}</b></span>
+                        <span class="batch-sum" data-sum>${batchSummary(b)}</span>
+                        ${batches.length > 1 ? `<button type="button" class="batch-del" data-act="del">删除</button>` : ''}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-3">
+                        ${CATS.map((c, ci) => `<input type="checkbox" id="b${b.uid}c${ci}" class="cat-checkbox" data-f="cat" value="${escAttr(c)}" ${b.cats.includes(c) ? 'checked' : ''}><label for="b${b.uid}c${ci}" class="cat-label sm">${CHIP_LABEL[c] || c}</label>`).join('')}
+                    </div>
+                    <label class="lbl">维护游戏 (勾选类别自动带入，可自行编辑)</label>
+                    <textarea rows="2" class="field" data-f="games" placeholder="请选择或输入维护游戏">${escAttr(b.games)}</textarea>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                        <div>
+                            <label class="lbl">开始时间</label>
+                            <div class="flex gap-1.5">
+                                <input type="datetime-local" class="field sm flex-1" data-f="start" value="${b.start}" ${b.startImmediate ? 'disabled' : ''}>
+                                <label class="btn-ghost inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-f="startImmediate" ${b.startImmediate ? 'checked' : ''}>即刻</label>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="lbl">完成时间</label>
+                            <div class="flex gap-1.5">
+                                <input type="datetime-local" class="field sm flex-1" data-f="end" value="${b.end}" ${b.endPending ? 'disabled' : ''}>
+                                <label class="btn-ghost inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-f="endPending" ${b.endPending ? 'checked' : ''}>待定</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function onBatchEvent(e) {
+            const card = e.target.closest('.batch');
+            if (!card) return;
+            const b = batches[+card.dataset.i];
+            const f = e.target.dataset.f;
+            if (!f) return;
+            if (f === 'cat') {
+                b.cats = Array.from(card.querySelectorAll('[data-f=cat]:checked')).map(c => c.value);
+                const games = [];
+                b.cats.forEach(c => splitGames(GAME_DATA[c]).forEach(g => { if (!games.includes(g)) games.push(g); }));
+                b.games = games.join('、');
+                card.querySelector('[data-f=games]').value = b.games;
+            } else if (f === 'games') {
+                b.games = e.target.value;
+            } else if (f === 'start' || f === 'end') {
+                b[f] = e.target.value;
+            } else if (f === 'startImmediate' || f === 'endPending') {
+                b[f] = e.target.checked;
+                card.querySelector(`[data-f=${f === 'startImmediate' ? 'start' : 'end'}]`).disabled = e.target.checked;
+            }
+            card.querySelector('[data-sum]').textContent = batchSummary(b);
+            generate();
+        }
+        el('batchList').addEventListener('input', onBatchEvent);
+        el('batchList').addEventListener('change', e => { if (e.target.type === 'checkbox') onBatchEvent(e); });
+        el('batchList').addEventListener('click', e => {
+            if (e.target.dataset.act === 'del') removeBatch(+e.target.closest('.batch').dataset.i);
+        });
+
+        // ====== 模式 ======
         function selectMode(mode) {
             currentMode = mode;
-            
-            el('btnModeDsg').className = mode === 'dsg' ? 'mode-btn active-dsg' : 'mode-btn text-orange-600 bg-orange-50 border-orange-200';
-            el('btnModeSsp').className = mode === 'ssp' ? 'mode-btn active-ssp flex items-center gap-1' : 'mode-btn text-cyan-700 bg-cyan-50 border-cyan-200 flex items-center gap-1';
-            el('btnModeMaint').className = mode === 'maint' ? 'mode-btn active-maint flex items-center gap-1' : 'mode-btn text-slate-600 bg-slate-50 border-slate-200 flex items-center gap-1';
-
-            if (mode === 'dsg') {
-                el('dsgGameSection').classList.remove('hidden');
-                el('newGameSection').classList.add('hidden');
-                el('maintSection').classList.add('hidden');
-                el('noticeType').value = '新游戏上线通知';
-            } else if (mode === 'ssp') {
-                el('dsgGameSection').classList.add('hidden');
-                el('newGameSection').classList.remove('hidden');
-                el('maintSection').classList.add('hidden');
-                el('noticeType').value = '新游戏上架通知';
-            } else if (mode === 'maint') {
-                el('dsgGameSection').classList.add('hidden');
-                el('newGameSection').classList.add('hidden');
-                el('maintSection').classList.remove('hidden');
-                if (!el('noticeType').value.includes('维护')) {
-                    el('noticeType').value = '例行维护通知';
-                }
-            }
+            el('btnModeDsg').classList.toggle('active', mode === 'dsg');
+            el('btnModeSsp').classList.toggle('active', mode === 'ssp');
+            el('btnModeMaint').classList.toggle('active', mode === 'maint');
+            el('maintSection').classList.toggle('hidden', mode !== 'maint');
+            el('newGameWrap').classList.toggle('hidden', mode === 'maint');
+            el('dsgGameSection').classList.toggle('hidden', mode !== 'dsg');
+            el('newGameSection').classList.toggle('hidden', mode !== 'ssp');
+            if (mode === 'dsg') el('noticeType').value = '新游戏上线通知';
+            else if (mode === 'ssp') el('noticeType').value = '新游戏上架通知';
+            else if (!el('noticeType').value.includes('维护')) el('noticeType').value = '例行维护通知';
             generate();
         }
 
@@ -261,17 +329,15 @@
             return name.replace(/\([^)]*\)|（[^）]*）/g, '').trim();
         }
 
+        // ====== 文字公告 ======
         function generate() {
             const platform = el('platform').value || 'SSP平台';
             const noticeType = el('noticeType').value;
-
-            let startText = el('startImmediate').checked ? '即刻' : formatDate(el('startTimePicker').value);
-            let endText = el('endPending').checked ? '待定' : formatDate(el('endTimePicker').value);
-
             let outputText = '';
 
             if (currentMode === 'dsg') {
                 const dsgName = el('dsgGameName').value.trim() || 'xxxx';
+                const startText = el('startImmediate').checked ? '即刻' : formatDate(el('startTimePicker').value);
                 outputText = `尊敬的客户您好，兹通知您【${platform}】新游戏上线 通知
 
 平台：【${platform}】
@@ -283,37 +349,37 @@
 若有任何问题欢迎随时与我们联系，谢谢您`;
 
             } else if (currentMode === 'ssp') {
-                const cn = el('gameCn').value || '';
-                const en = el('gameEn').value || '';
-                const gid = el('gameId').value || '';
                 const catType = el('gameCategoryText').value.trim();
                 const catLine = catType ? `游戏类型：${catType}\n` : '';
-
                 outputText = `尊敬的客户您好，兹通知您【${platform}】新游戏上架通知
 
 【游戏资讯】
-名称(简中)：${cn}
-名称(英)：${en}
-gameid：${gid}
+名称(简中)：${el('gameCn').value}
+名称(英)：${el('gameEn').value}
+gameid：${el('gameId').value}
 ${catLine}图标：如附件
 
 请贵司务必更新，若未更新，将无法进行娱乐。
 若有任何问题欢迎随时与我们联系，谢谢您！`;
 
             } else {
-                const games = el('gameList').value;
-                const formattedGames = games.split(/[，、, \n\t]+/).filter(s => s).map(s => `【${s}】`).join('');
+                const blocks = batches.map(b => {
+                    const formattedGames = splitGames(b.games).map(s => `【${s}】`).join('');
+                    const startText = b.startImmediate ? '即刻' : formatDate(b.start);
+                    const endText = b.endPending ? '待定' : formatDate(b.end);
+                    return `维护游戏： ${formattedGames || '【待定】'}
+开始时间：${startText || '即刻'}
+完成时间：${endText || '待定'}`;
+                }).join('\n\n');
 
                 outputText = `尊敬的客户您好，兹通知您 【${platform}】 【单一游戏】${noticeType}
 维护平台： 【${platform}】
-维护游戏： ${formattedGames || '【待定】'}
-开始时间：${startText || '即刻'}
-完成时间：${endText || '待定'}
- 
-温馨提醒: 
+${blocks}
+
+温馨提醒:
 ◎维护期间内，维护产品将无法使用。
 ◎维护时间有任何异动，将会另行通知。
- 
+
 若有任何问题欢迎随时与我们联系，谢谢您！`;
             }
 
@@ -321,68 +387,69 @@ ${catLine}图标：如附件
             updateOwnerPreview();
         }
 
-        // ====== 业主页 (前端) 资料 ======
+        // ====== 业主页资料 ======
         function parseCustomEn() {
             const map = {};
             el('customEn').value.split('\n').forEach(line => {
                 const i = line.search(/[=＝]/);
                 if (i > 0) {
-                    const zh = line.slice(0, i).trim();
-                    const en = line.slice(i + 1).trim();
+                    const zh = line.slice(0, i).trim(), en = line.slice(i + 1).trim();
                     if (zh && en) map[zh] = en;
                 }
             });
             return map;
         }
 
+        function globalCats() {
+            return Array.from(document.querySelectorAll('#categoryGroup .cat-checkbox:checked')).map(c => c.value);
+        }
+
         function buildNoticeData() {
-            const categories = Array.from(document.querySelectorAll('.cat-checkbox:checked')).map(c => c.value);
             const data = {
-                v: 1,
+                v: 2,
                 mode: currentMode,
                 platform: el('platform').value || 'SSP平台',
                 noticeType: el('noticeType').value,
-                categories,
-                start: { immediate: el('startImmediate').checked, value: el('startTimePicker').value },
-                end: { pending: el('endPending').checked, value: el('endTimePicker').value },
                 customEn: parseCustomEn(),
                 publishedAt: Date.now()
             };
             if (currentMode === 'maint') {
-                data.games = splitGames(el('gameList').value);
-            } else if (currentMode === 'dsg') {
-                data.dsg = { name: el('dsgGameName').value.trim(), nameEn: el('dsgGameNameEn').value.trim() };
+                data.batches = batches.map(b => ({
+                    cats: b.cats,
+                    games: splitGames(b.games),
+                    start: { immediate: b.startImmediate, value: b.start },
+                    end: { pending: b.endPending, value: b.end }
+                }));
             } else {
-                data.ssp = {
-                    cn: el('gameCn').value.trim(),
-                    en: el('gameEn').value.trim(),
-                    id: el('gameId').value.trim(),
-                    type: el('gameCategoryText').value.trim()
-                };
+                data.categories = globalCats();
+                data.start = { immediate: el('startImmediate').checked, value: el('startTimePicker').value };
+                if (currentMode === 'dsg') {
+                    data.dsg = { name: el('dsgGameName').value.trim(), nameEn: el('dsgGameNameEn').value.trim() };
+                } else {
+                    data.ssp = { cn: el('gameCn').value.trim(), en: el('gameEn').value.trim(), id: el('gameId').value.trim(), type: el('gameCategoryText').value.trim() };
+                }
             }
             return data;
         }
 
         function ownerUrl(data) {
-            const base = new URL('notice.html', location.href);
-            base.hash = 'd=' + encodeNotice(data);
-            return base.href;
+            const u = new URL('notice.html', location.href);
+            u.hash = 'd=' + encodeNotice(data);
+            return u.href;
         }
 
         function updateMissingEn(data) {
             let names = [];
-            if (data.mode === 'maint') names = data.games || [];
+            if (data.mode === 'maint') data.batches.forEach(b => names.push(...b.games));
             else if (data.mode === 'dsg' && !data.dsg.nameEn) names = splitGames(data.dsg.name);
-            const missing = names.filter(n => !GAME_EN[n] && !data.customEn[n]);
-            el('missingEn').innerText = missing.length ? '以下游戏没有英文翻译，业主页将只显示中文：' + missing.join('、') : '';
+            const missing = [...new Set(names)].filter(n => !GAME_EN[n] && !data.customEn[n]);
+            el('missingEn').innerText = missing.length ? '⚠ 以下游戏没有英文翻译，业主页将只显示中文：' + missing.join('、') + '（可在「补充英文翻译」填写）' : '';
         }
 
         function updateOwnerPreview() {
             const data = buildNoticeData();
             updateMissingEn(data);
-            if (!el('ownerFrame').classList.contains('hidden')) {
-                el('ownerFrame').src = ownerUrl(data) + '&embed=1';
-            }
+            if (!el('ownerFrame').classList.contains('hidden')) el('ownerFrame').src = ownerUrl(data) + '&embed=1';
         }
 
         function switchTab(tab) {
@@ -391,6 +458,7 @@ ${catLine}图标：如附件
             el('tabOwner').classList.toggle('active', !isText);
             el('output').classList.toggle('hidden', !isText);
             el('ownerFrame').classList.toggle('hidden', isText);
+            el('copyBtn').classList.toggle('invisible', !isText);
             updateOwnerPreview();
         }
 
@@ -411,74 +479,39 @@ ${catLine}图标：如附件
             navigator.clipboard.writeText(ownerUrl(buildNoticeData())).then(() => flash(el('copyLinkBtn'), '链接已複製！'));
         }
 
-        // 類別勾選事件
-        document.querySelectorAll('.cat-checkbox').forEach(cb => {
-            cb.addEventListener('change', () => {
-                const checkedBoxes = Array.from(document.querySelectorAll('.cat-checkbox:checked'));
-                const selected = checkedBoxes.map(c => c.value);
-                
-                let combined = [];
-                selected.forEach(cat => {
-                    if (gameData[cat]) {
-                        combined = [...combined, ...gameData[cat].split(/[，、, ]+/)];
-                    }
-                });
-                const uniqueGames = [...new Set(combined)];
-                el('gameList').value = uniqueGames.join('、');
+        function copyText() {
+            navigator.clipboard.writeText(el('output').innerText).then(() => flash(el('copyBtn'), '已複製！'));
+        }
 
-                if (currentMode === 'dsg' && uniqueGames.length > 0) {
-                    el('dsgGameName').value = uniqueGames.join('、');
-                }
-
-                if (selected.length > 0) {
-                    const cleanNames = selected.map(cleanCategoryName).filter(s => s);
-                    el('gameCategoryText').value = cleanNames.join('、');
-                } else {
-                    el('gameCategoryText').value = '';
-                }
-
-                generate();
-            });
+        // ====== 新游戏模式：全局类别 ======
+        el('categoryGroup').innerHTML = CATS.map((c, i) =>
+            `<input type="checkbox" id="cat${i}" class="cat-checkbox" value="${escAttr(c)}"><label for="cat${i}" class="cat-label">${CHIP_LABEL[c] || c}</label>`).join('');
+        el('categoryGroup').addEventListener('change', () => {
+            const selected = globalCats();
+            const games = [];
+            selected.forEach(c => splitGames(GAME_DATA[c]).forEach(g => { if (!games.includes(g)) games.push(g); }));
+            if (currentMode === 'dsg' && games.length) el('dsgGameName').value = games.join('、');
+            el('gameCategoryText').value = selected.map(cleanCategoryName).filter(Boolean).join('、');
+            generate();
         });
 
         function setStartNow() { el('startImmediate').checked = true; el('startTimePicker').disabled = true; generate(); }
-        function setEndPending() { el('endPending').checked = true; el('endTimePicker').disabled = true; generate(); }
+        el('startImmediate').addEventListener('change', e => { el('startTimePicker').disabled = e.target.checked; generate(); });
 
-        ['platform', 'noticeType', 'dsgGameName', 'dsgGameNameEn', 'customEn', 'gameCn', 'gameEn', 'gameId', 'gameCategoryText', 'gameList', 'startTimePicker', 'endTimePicker'].forEach(id => {
+        ['platform', 'dsgGameName', 'dsgGameNameEn', 'customEn', 'gameCn', 'gameEn', 'gameId', 'gameCategoryText', 'startTimePicker'].forEach(id => {
             el(id).addEventListener('input', generate);
         });
 
-        el('noticeType').addEventListener('change', (e) => {
-            if (e.target.value.includes('维护')) {
-                selectMode('maint');
-            } else if (e.target.value === '新游戏上线通知') {
-                selectMode('dsg');
-            } else {
-                selectMode('ssp');
-            }
+        el('noticeType').addEventListener('change', e => {
+            if (e.target.value.includes('维护')) selectMode('maint');
+            else if (e.target.value === '新游戏上线通知') selectMode('dsg');
+            else selectMode('ssp');
         });
 
-        el('startImmediate').addEventListener('change', e => { el('startTimePicker').disabled = e.target.checked; generate(); });
-        el('endPending').addEventListener('change', e => { el('endTimePicker').disabled = e.target.checked; generate(); });
-
-        function copyText() {
-            const text = el('output').innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                const btn = el('copyBtn');
-                const old = btn.innerText;
-                btn.innerText = '已複製！';
-                btn.classList.replace('bg-indigo-600', 'bg-green-600');
-                setTimeout(() => {
-                    btn.innerText = old;
-                    btn.classList.replace('bg-green-600', 'bg-indigo-600');
-                }, 1500);
-            });
-        }
-
-        // 预设为目前 GMT+8 时间，结束时间 +2 小时
+        // 初始化
         el('startTimePicker').value = nowGmt8Value();
-        el('endTimePicker').value = nowGmt8Value(7200000);
-
+        batches = [newBatch()];
+        renderBatches();
         selectMode('maint');
     </script>
 </body>

@@ -157,3 +157,9 @@ function gmt8ToTimestamp(value) {
 function nowGmt8Value(offsetMs = 0) {
     return new Date(Date.now() + offsetMs + 8 * 3600000).toISOString().slice(0, 16);
 }
+
+// 后台类别按钮显示名称
+const CHIP_LABEL = {
+    "SSP棋牌(所有棋牌不分類)": "SSP棋牌",
+    "SSP平台": "SSP平台(全平台)"
+};

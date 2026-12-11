@@ -117,7 +117,7 @@ const STORAGE_KEY = "ssp_notice_latest";
 // 业主页网址 (前后端分开部署时填写，结尾要有 /)
 // 例如 "https://ssp-notice.gaunjie-dsg.workers.dev/"
 // 留空 = 使用同一个网站下的 notice.html (本机测试用)
-const OWNER_PAGE_URL = "";
+const OWNER_PAGE_URL = "https://ssp-notice.announcement-system.workers.dev/";
 
 function ownerPageBase() {
     return OWNER_PAGE_URL ? new URL(OWNER_PAGE_URL) : new URL("notice.html", location.href);

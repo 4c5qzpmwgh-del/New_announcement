@@ -52,6 +52,13 @@
 之后只改业主页就只部署业主页，只改后台就只部署后台；改 `js/data.js`（游戏、翻译）两个都要部署。
 Worker 名称可在 `wrangler.admin.jsonc`、`wrangler.owner.jsonc` 修改。
 
+### 发布最新公告 (KV)
+
+- 后台按「发布为最新公告」→ 写入 KV（`923dd62d345d43ada515cba04f53be34`，两个 Worker 共用）
+- 业主页网址直接打开即显示最新公告，开着的页面每 1 分钟自动更新；「撤下公告」后显示「目前没有公告」
+- 发布需要密钥：`ssp-announcement` → Settings → Variables and Secrets 设定 Secret `PUBLISH_TOKEN`
+- 「複製本次公告链接」(`#d=...`) 仍可用，内容固定不随新公告变化
+
 建议在 Cloudflare 后台为 `ssp-announcement` 开启 **Access**，只让公司账号登入后台；业主页保持公开。
 
 ## 修改后台样式后重新编译

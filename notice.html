@@ -70,9 +70,6 @@
         .cat-name .en { display: inline; font-size: 12px; margin: 0 0 0 2px; }
         .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); overflow: hidden; }
         .game { background: var(--c-surface); padding: 11px 14px; border-left: 3px solid transparent; box-shadow: 1px 1px 0 var(--c-line); }
-        .game.s-live { border-left-color: var(--c-accent); }
-        .game.s-up   { border-left-color: #D2AB52; }
-        .game.s-done { border-left-color: var(--c-ok); opacity: .72; }
         .game.whole { grid-column: 1 / -1; }
         .g-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
         .g-name { font-size: 14px; font-weight: 800; color: var(--c-ink); }
@@ -82,10 +79,25 @@
         .g-st.s-live { color: var(--c-accent); }
         .g-st.s-up   { color: var(--c-warn); }
         .g-st.s-done { color: var(--c-ok); }
-        .g-time { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--c-line); font-family: var(--f-mono); font-size: 12px; color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
-        .g-time + .g-time { margin-top: 4px; padding-top: 4px; }
-        .g-time .arrow { color: var(--c-accent); margin: 0 5px; font-weight: 700; }
-        .g-time .w { font-family: var(--f-sans); font-weight: 700; }
+
+        .times-msg { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--c-ink); line-height: 1.5; }
+        .times-msg .en { font-size: 13px; font-weight: 500; }
+
+        /* ---------- 维护时段 ---------- */
+        .slot { border: 1px solid var(--c-ink); margin-bottom: 18px; }
+        .slot:last-child { margin-bottom: 0; }
+        .slot-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; background: var(--c-ink); color: var(--c-surface); }
+        .slot-tag { font-family: var(--f-mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; border: 1px solid #57554F; padding: 2px 8px; }
+        .slot-tag b { color: var(--c-accent); }
+        .slot-tag .en { display: inline; color: #8F8C84; font-size: 10px; margin-left: 6px; }
+        .slot-time { font-family: var(--f-mono); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .slot-time small { font-size: 11px; color: #8F8C84; margin-left: 6px; font-weight: 600; }
+        .slot-time .arrow { color: var(--c-accent); margin: 0 8px; }
+        .slot-time .w { font-family: var(--f-sans); }
+        .slot-head .g-st { background: var(--c-surface); }
+        .slot-head .slot-count { margin-left: auto; color: #A3A097; }
+        .slot-body { padding: 14px; }
+        .slot.s-done { opacity: .75; }
 
         /* ---------- 提醒 ---------- */
         .notes li { list-style: none; display: flex; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--c-ink-2); }
@@ -178,6 +190,7 @@
             if (e === null || now < e) return 'live';
             return 'done';
         }
+        const SLOT_NAMES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         const ST_LABEL = { live: ['维护中', 'In Progress'], up: ['即将维护', 'Upcoming'], done: ['已完成', 'Completed'] };
 
         function fmtDuration(ms) {
@@ -233,61 +246,82 @@
             return { zh: '维护已完成', en: 'Completed', cls: 'st-done' };
         }
 
-        // ====== 分类：类别 -> 游戏 -> 时段 ======
-        function groupMaint() {
+        // ====== 分组：维护时间 -> 类别 -> 游戏 ======
+        // 开始/结束时间相同的时段视为同一个维护时间
+        const winKey = b => JSON.stringify([
+            b.start.immediate || !parseLocal(b.start.value) ? 'now' : b.start.value,
+            b.end.pending || !parseLocal(b.end.value) ? 'tba' : b.end.value
+        ]);
+
+        function groupByCategory(games, cats) {
             const groups = [], byCat = {};
-            notice.batches.forEach(b => {
-                b.games.forEach(g => {
-                    const cat = (b.cats || []).find(c => splitGames(GAME_DATA[c]).includes(g))
-                        || Object.keys(GAME_DATA).find(c => splitGames(GAME_DATA[c]).includes(g))
-                        || '其他游戏';
-                    if (!byCat[cat]) { byCat[cat] = { cat, games: [], map: {} }; groups.push(byCat[cat]); }
-                    const grp = byCat[cat];
-                    if (!grp.map[g]) { grp.map[g] = { g, wins: [] }; grp.games.push(grp.map[g]); }
-                    if (!grp.map[g].wins.includes(b)) grp.map[g].wins.push(b);
-                });
+            games.forEach(g => {
+                const cat = cats.find(c => splitGames(GAME_DATA[c]).includes(g))
+                    || Object.keys(GAME_DATA).find(c => splitGames(GAME_DATA[c]).includes(g))
+                    || '其他游戏';
+                if (!byCat[cat]) { byCat[cat] = { cat, games: [] }; groups.push(byCat[cat]); }
+                if (!byCat[cat].games.includes(g)) byCat[cat].games.push(g);
             });
-            // 依类别固定顺序排列，「其他」放最后
             const order = Object.keys(GAME_DATA);
-            const rank = c => order.includes(c) ? order.indexOf(c) : 999;
-            groups.sort((a, b) => rank(a.cat) - rank(b.cat));
-            return groups;
+            const rank = c => order.includes(c) ? order.indexOf(c) : 999;   // 「其他」放最后
+            return groups.sort((a, b) => rank(a.cat) - rank(b.cat));
         }
 
-        // 一款游戏的状态：任一时段维护中 > 即将 > 完成
-        function gameState(item) {
-            const states = item.wins.map(b => winState(b));
-            return states.includes('live') ? 'live' : states.includes('up') ? 'up' : 'done';
+        function groupMaint() {
+            const slots = [], byKey = {};
+            notice.batches.filter(b => b.games.length).forEach(b => {
+                const k = winKey(b);
+                if (!byKey[k]) { byKey[k] = { b, games: [], cats: [] }; slots.push(byKey[k]); }
+                b.games.forEach(g => { if (!byKey[k].games.includes(g)) byKey[k].games.push(g); });
+                (b.cats || []).forEach(c => { if (!byKey[k].cats.includes(c)) byKey[k].cats.push(c); });
+            });
+            // 依开始时间排序，再依结束时间 (待定放后)
+            slots.sort((x, y) => (win(x.b).s - win(y.b).s) || ((win(x.b).e ?? Infinity) - (win(y.b).e ?? Infinity)));
+            slots.forEach(sl => { sl.groups = groupByCategory(sl.games, sl.cats); });
+            return slots;
         }
 
-        function gameCard(item, whole) {
-            const s = gameState(item);
-            const zh = whole ? '该类别全部游戏' : item.g;
-            const en = whole ? 'All games in this category' : tr(item.g);
-            return `<div class="game s-${s}${whole ? ' whole' : ''}">
-                <div class="g-top">
-                    <div class="g-name">${bi(zh, en)}</div>
-                    <span class="g-st s-${s}">${ST_LABEL[s][0]} · ${ST_LABEL[s][1]}</span>
-                </div>
-                ${item.wins.map(b => `<div class="g-time">${windowText(b)}</div>`).join('')}
-            </div>`;
+        function gameCard(g, whole) {
+            const zh = whole ? '该类别全部游戏' : g;
+            const en = whole ? 'All games in this category' : tr(g);
+            return `<div class="game${whole ? ' whole' : ''}"><div class="g-name">${bi(zh, en)}</div></div>`;
         }
 
-        function maintGamesSection(groups) {
-            const total = groups.reduce((n, g) => n + g.games.length, 0);
-            const cats = groups.map(({ cat, games }) => {
+        function categoryBlocks(groups) {
+            return groups.map(({ cat, games }) => {
                 const whole = WHOLE_CATEGORIES.includes(cat);
                 return `<div class="cat">
                     <div class="cat-head">
                         <div class="cat-name">${bi(cleanName(cat), catEn(cat))}</div>
                         ${whole ? '' : `<span class="count">${games.length} 款 / ${games.length} GAME${games.length > 1 ? 'S' : ''}</span>`}
                     </div>
-                    <div class="games">${games.map(it => gameCard(it, whole)).join('')}</div>
+                    <div class="games">${games.map(g => gameCard(g, whole)).join('')}</div>
                 </div>`;
             }).join('');
+        }
+
+        function maintGamesSection(slots) {
+            const total = new Set(slots.flatMap(sl => sl.games)).size;
+            let body;
+            if (slots.length <= 1) {
+                body = slots.length ? categoryBlocks(slots[0].groups) : '';
+            } else {
+                body = slots.map((sl, i) => {
+                    const s = winState(sl.b);
+                    return `<div class="slot s-${s}">
+                        <div class="slot-head">
+                            <span class="slot-tag">时段 <b>${SLOT_NAMES[i] || i + 1}</b><span class="en">SLOT ${SLOT_NAMES[i] || i + 1}</span></span>
+                            <span class="slot-time">${windowText(sl.b)}<small>GMT+8</small></span>
+                            <span class="g-st s-${s}">${ST_LABEL[s][0]} · ${ST_LABEL[s][1]}</span>
+                            <span class="count slot-count">${sl.games.length} 款 / ${sl.games.length} GAME${sl.games.length > 1 ? 'S' : ''}</span>
+                        </div>
+                        <div class="slot-body">${categoryBlocks(sl.groups)}</div>
+                    </div>`;
+                }).join('');
+            }
             return `<section class="card">
                 <div class="sec-title"><h2>${bi('维护游戏', 'Games Under Maintenance')}</h2><span class="count">${total} 款 / ${total} GAMES</span></div>
-                ${cats || `<div class="empty">${bi('待定', 'To be announced')}</div>`}
+                ${body || `<div class="empty">${bi('待定', 'To be announced')}</div>`}
             </section>`;
         }
 
@@ -306,11 +340,16 @@
             const first = bs.reduce((a, b) => win(b).s < win(a).s ? b : a, bs[0]);           // 最早开始
             const anyPending = bs.some(b => win(b).e === null);                                // 任一待定 → 待定
             const last = anyPending ? null : bs.reduce((a, b) => win(b).e > win(a).e ? b : a, bs[0]); // 最晚结束
-            const distinct = new Set(bs.map(b => JSON.stringify([b.start, b.end]))).size;
+            const distinct = new Set(bs.map(winKey)).size;
+            if (distinct > 1) {
+                return `<div class="times one"><div class="tcell start">
+                    <div class="t-eyebrow">维护时间<span class="en">/ Maintenance Time</span></div>
+                    <div class="times-msg">${bi('各游戏维护时间不同，上方为最早开始与最晚结束时间，各游戏时间详见下方清单。', 'Maintenance times vary by game. Shown above are the earliest start and latest end; see each game below for its own time.')}</div>
+                </div></div>`;
+            }
             return `<div class="times">
                 ${timeCell('start', '开始维护时间', 'Maintenance Start', first.start.value, first.start.immediate, '即刻', 'Immediately')}
                 ${timeCell('end', '结束维护时间', 'Maintenance End', last ? last.end.value : '', !last, '待定', 'To Be Announced')}
-                ${distinct > 1 ? `<div class="times-note">${bi('各游戏维护时间不同，上方为最早开始与最晚结束时间，各游戏时间详见下方清单。', 'Maintenance times vary by game. Shown above are the earliest start and latest end; see each game below for its own time.')}</div>` : ''}
             </div>`;
         }
 

@@ -363,14 +363,18 @@ ${catLine}图标：如附件
 若有任何问题欢迎随时与我们联系，谢谢您！`;
 
             } else {
-                const blocks = batches.map(b => {
-                    const formattedGames = splitGames(b.games).map(s => `【${s}】`).join('');
-                    const startText = b.startImmediate ? '即刻' : formatDate(b.start);
-                    const endText = b.endPending ? '待定' : formatDate(b.end);
-                    return `维护游戏： ${formattedGames || '【待定】'}
-开始时间：${startText || '即刻'}
-完成时间：${endText || '待定'}`;
-                }).join('\n\n');
+                // 开始/完成时间相同的时段合并为同一段
+                const merged = [], byTime = {};
+                batches.forEach(b => {
+                    const startText = (b.startImmediate ? '即刻' : formatDate(b.start)) || '即刻';
+                    const endText = (b.endPending ? '待定' : formatDate(b.end)) || '待定';
+                    const k = startText + '|' + endText;
+                    if (!byTime[k]) { byTime[k] = { startText, endText, games: [] }; merged.push(byTime[k]); }
+                    splitGames(b.games).forEach(g => { if (!byTime[k].games.includes(g)) byTime[k].games.push(g); });
+                });
+                const blocks = merged.map(m => `维护游戏： ${m.games.map(s => `【${s}】`).join('') || '【待定】'}
+开始时间：${m.startText}
+完成时间：${m.endText}`).join('\n\n');
 
                 outputText = `尊敬的客户您好，兹通知您 【${platform}】 【单一游戏】${noticeType}
 维护平台： 【${platform}】

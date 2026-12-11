@@ -10,19 +10,18 @@ const GAME_DATA = {
     "棋牌百人": "飞禽走兽、龙虎斗、奔驰宝马、红黑大战、森林舞会、百家乐、百人牛牛、百人骰宝、万人炸金花、万人推筒子、森林舞会澳6版",
     "街机游戏": "经典水果机、美女水果机、澳6水果机、水果机",
     "越南棋牌-百人类": "色碟、斗鸡",
-    "老虎机": "SSP电子",
+    "老虎机": "多福多財、点石成金、冰雪女王、冰雪女王2、跳嗨嗨、水果派对、好运猫猫、百变猴子、幸运777、火热足球、森巴狂欢、大富豪、埃及祕宝、矮人金矿、电影万岁、鼠鼠福福、十倍金牛、金钱兔、梦游仙境、百搭魔术帽、圣诞佳人、福气财神、财富之书、芝麻开门、777豪华版、黄金满堂、黑豹传说、热钱滚滚、辣翻天、极地大探险、幸运草金币、黄金彩虹、亡灵狂欢、黄金猪、水果派对2、爆金大野狼、狂野西部、赏金女帝、777巨大城市、劲爆烧烤、超级王牌、惊天大劫案、黄金野牛、世足2026",
     "真人对战": "掼蛋",
     "电子彩票": "极速澳门六合彩",
     "刮刮卡": "五福临门、好运十倍、快乐8、点石成金（刮刮卡类型）、点球大战、十倍幸运、大七、绿翡翠9、中国红、宝石之王",
     "特色游戏": "修仙渡劫、一飞冲天、宝石与地雷、星之塔、倍数挑战",
     "SSP棋牌(所有棋牌不分類)": "SSP棋牌",
-    "SSP電子": "SSP電子",
     "SSP捕魚": "SSP捕魚",
     "SSP平台": "SSP平台"
 };
 
 // 整个类别维护 (类别本身即为维护对象)
-const WHOLE_CATEGORIES = ["老虎机", "SSP棋牌(所有棋牌不分類)", "SSP電子", "SSP捕魚", "SSP平台"];
+const WHOLE_CATEGORIES = ["SSP棋牌(所有棋牌不分類)", "SSP捕魚", "SSP平台"];
 
 // 类别英文
 const CATEGORY_EN = {
@@ -37,7 +36,6 @@ const CATEGORY_EN = {
     "刮刮卡": "Scratch Cards",
     "特色游戏": "Featured Games",
     "SSP棋牌(所有棋牌不分類)": "SSP Card & Board Games (All)",
-    "SSP電子": "SSP Slot Games",
     "SSP捕魚": "SSP Fishing Games",
     "SSP平台": "SSP Platform (All)",
     "其他游戏": "Other Games"
@@ -98,6 +96,50 @@ const GAME_EN = {
     "宝石与地雷": "Gems & Mines",
     "星之塔": "Star Tower",
     "倍数挑战": "Multiplier Challenge",
+    // 老虎机
+    "多福多財": "Multiple Blessings & Fortune",
+    "冰雪女王": "Snow Queen",
+    "冰雪女王2": "Snow Queen 2",
+    "跳嗨嗨": "Jump High",
+    "水果派对": "Fruit Party",
+    "好运猫猫": "Lucky Cat",
+    "百变猴子": "Shapeshifting Monkey",
+    "幸运777": "Lucky 777",
+    "火热足球": "Hot Soccer",
+    "森巴狂欢": "Samba Carnival",
+    "大富豪": "Tycoon",
+    "埃及祕宝": "Egyptian Treasure",
+    "矮人金矿": "Dwarf Gold Mine",
+    "电影万岁": "Long Live Cinema",
+    "鼠鼠福福": "Lucky Mouse",
+    "十倍金牛": "10x Golden Bull",
+    "金钱兔": "Money Rabbit",
+    "梦游仙境": "Wonderland",
+    "百搭魔术帽": "Wild Magic Hat",
+    "圣诞佳人": "Christmas Belle",
+    "福气财神": "God of Fortune",
+    "财富之书": "Book of Fortune",
+    "芝麻开门": "Open Sesame",
+    "777豪华版": "777 Deluxe",
+    "黄金满堂": "Gold Galore",
+    "黑豹传说": "Legend of the Black Panther",
+    "热钱滚滚": "Rolling Cash",
+    "辣翻天": "Red Hot Chili",
+    "极地大探险": "Polar Adventure",
+    "幸运草金币": "Clover Gold Coins",
+    "黄金彩虹": "Golden Rainbow",
+    "亡灵狂欢": "Day of the Dead",
+    "黄金猪": "Golden Pig",
+    "水果派对2": "Fruit Party 2",
+    "爆金大野狼": "Big Bad Gold Wolf",
+    "狂野西部": "Wild West",
+    "赏金女帝": "Bounty Empress",
+    "777巨大城市": "777 Mega City",
+    "劲爆烧烤": "Sizzling BBQ",
+    "超级王牌": "Super Ace",
+    "惊天大劫案": "The Great Heist",
+    "黄金野牛": "Golden Bison",
+    "世足2026": "World Cup 2026",
     "SSP棋牌": "SSP Card & Board Games",
     "SSP電子": "SSP Slot Games",
     "SSP捕魚": "SSP Fishing Games",
@@ -108,6 +150,7 @@ const GAME_EN = {
 const NOTICE_TYPE_EN = {
     "例行维护通知": "Scheduled Maintenance Notice",
     "临时维护通知": "Unscheduled Maintenance Notice",
+    "延长维护通知": "Maintenance Extension Notice",
     "新游戏上线通知": "New Game Launch Notice",
     "新游戏上架通知": "New Game Release Notice"
 };

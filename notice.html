@@ -99,6 +99,16 @@
         .slot-body { padding: 14px; }
         .slot.s-done { opacity: .75; }
 
+        /* ---------- 延长维护 ---------- */
+        .ext-badge { font-size: 11.5px; font-weight: 800; padding: 2px 8px; color: var(--c-accent); border: 1px solid var(--c-accent); background: var(--c-surface); }
+        .ext-badge.solid { font-size: 13px; padding: 4px 10px; }
+        .slot-time del.orig, .orig-line del { color: #8F8C84; text-decoration-thickness: 2px; text-decoration-color: var(--c-accent); }
+        .slot-time .ext-lbl { font-family: var(--f-sans); font-size: 12px; font-weight: 800; color: var(--c-accent); margin: 0 8px; }
+        .tcell.ext::before { background: var(--c-accent); height: 4px; }
+        .orig-line { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--c-line); font-size: 12.5px; font-weight: 700; color: var(--c-muted); }
+        .orig-line .en { display: inline; font-size: 11px; }
+        .orig-line del { font-family: var(--f-mono); margin-left: 4px; }
+
         /* ---------- 提醒 ---------- */
         .notes li { list-style: none; display: flex; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 600; color: var(--c-ink-2); }
         .notes li::before { content: "◎"; color: var(--c-accent); font-weight: 800; }
@@ -192,10 +202,14 @@
         }
         const fmtShort = value => { const p = parseLocal(value); return p ? `${pad(p.M)}/${pad(p.D)} ${pad(p.h)}:${pad(p.mi)}` : ''; };
 
+        // 实际结束时间：有延长维护时以延长后的时间为准
+        const endOf = b => b.ext || b.end;
+        const isPendingTime = t => !t || t.pending || !parseLocal(t.value);
+
         // 每个时段的开始/结束时间戳
         function win(b) {
             const s = (b.start.immediate || !parseLocal(b.start.value)) ? (notice.publishedAt || Date.now()) : gmt8ToTimestamp(b.start.value);
-            const e = (b.end.pending || !parseLocal(b.end.value)) ? null : gmt8ToTimestamp(b.end.value);
+            const e = isPendingTime(endOf(b)) ? null : gmt8ToTimestamp(endOf(b).value);
             return { s, e };
         }
         function winState(b, now = Date.now()) {
@@ -220,14 +234,16 @@
         function windowText(b) {
             const startNow = b.start.immediate || !parseLocal(b.start.value);
             const sTxt = startNow ? '<span class="w">即刻 Now</span>' : fmtShort(b.start.value);
-            let eTxt;
-            if (b.end.pending || !parseLocal(b.end.value)) eTxt = '<span class="w">待定 TBA</span>';
-            else {
-                const ps = parseLocal(b.start.value), pe = parseLocal(b.end.value);
+            const endTxt = t => {
+                if (isPendingTime(t)) return '<span class="w">待定 TBA</span>';
+                const ps = parseLocal(b.start.value), pe = parseLocal(t.value);
                 const sameDay = !startNow && ps.y === pe.y && ps.M === pe.M && ps.D === pe.D;
-                eTxt = sameDay ? `${pad(pe.h)}:${pad(pe.mi)}` : fmtShort(b.end.value);
+                return sameDay ? `${pad(pe.h)}:${pad(pe.mi)}` : fmtShort(t.value);
+            };
+            if (b.ext) {
+                return `${sTxt}<span class="arrow">→</span><del class="orig">${endTxt(b.end)}</del><span class="ext-lbl">延长至 Extended to</span>${endTxt(b.ext)}`;
             }
-            return `${sTxt}<span class="arrow">→</span>${eTxt}`;
+            return `${sTxt}<span class="arrow">→</span>${endTxt(b.end)}`;
         }
 
         // ====== 整体状态 ======
@@ -264,7 +280,8 @@
         // 开始/结束时间相同的时段视为同一个维护时间
         const winKey = b => JSON.stringify([
             b.start.immediate || !parseLocal(b.start.value) ? 'now' : b.start.value,
-            b.end.pending || !parseLocal(b.end.value) ? 'tba' : b.end.value
+            isPendingTime(b.end) ? 'tba' : b.end.value,
+            b.ext ? (isPendingTime(b.ext) ? 'tba' : b.ext.value) : ''
         ]);
 
         function groupByCategory(games, cats) {
@@ -325,6 +342,7 @@
                     return `<div class="slot s-${s}">
                         <div class="slot-head">
                             <span class="slot-tag">时段 <b>${SLOT_NAMES[i] || i + 1}</b><span class="en">SLOT ${SLOT_NAMES[i] || i + 1}</span></span>
+                            ${sl.b.ext ? '<span class="ext-badge">延长维护 · Extended</span>' : ''}
                             <span class="slot-time">${windowText(sl.b)}<small>GMT+8</small></span>
                             <span class="g-st s-${s}">${ST_LABEL[s][0]} · ${ST_LABEL[s][1]}</span>
                             <span class="count slot-count">${sl.games.length} 款 / ${sl.games.length} GAME${sl.games.length > 1 ? 'S' : ''}</span>
@@ -340,12 +358,18 @@
         }
 
         // ====== 区块 ======
-        function timeCell(cls, zhLbl, enLbl, value, flag, flagZh, flagEn) {
+        function timeCell(cls, zhLbl, enLbl, value, flag, flagZh, flagEn, extra = '') {
             const t = fmtFull(value);
             const body = (flag || !t)
                 ? `<div class="tbig">${esc(flagZh)}</div><div class="tdate"><span class="en">${esc(flagEn)}</span></div>`
                 : `<div class="tbig">${t.time}<small>GMT+8</small></div><div class="tdate">${esc(t.zh)}<span class="en">${esc(t.en)}</span></div>`;
-            return `<div class="tcell ${cls}"><div class="t-eyebrow">${esc(zhLbl)}<span class="en">/ ${esc(enLbl)}</span></div>${body}</div>`;
+            return `<div class="tcell ${cls}"><div class="t-eyebrow">${esc(zhLbl)}<span class="en">/ ${esc(enLbl)}</span></div>${body}${extra}</div>`;
+        }
+
+        // 延长维护：结束时间卡片下方显示原定时间
+        function origEndLine(b) {
+            const t = isPendingTime(b.end) ? '待定 TBA' : `${fmtShort(b.end.value)} GMT+8`;
+            return `<div class="orig-line">原定结束 <span class="en">Originally</span> <del>${esc(t)}</del></div>`;
         }
 
         function maintTimes() {
@@ -353,7 +377,7 @@
             const bs = withGames.length ? withGames : notice.batches;
             const first = bs.reduce((a, b) => win(b).s < win(a).s ? b : a, bs[0]);           // 最早开始
             const anyPending = bs.some(b => win(b).e === null);                                // 任一待定 → 待定
-            const last = anyPending ? null : bs.reduce((a, b) => win(b).e > win(a).e ? b : a, bs[0]); // 最晚结束
+            const last = anyPending ? bs.find(b => win(b).e === null) : bs.reduce((a, b) => win(b).e > win(a).e ? b : a, bs[0]); // 最晚结束
             const distinct = new Set(bs.map(winKey)).size;
             if (distinct > 1) {
                 return `<div class="times one"><div class="tcell start">
@@ -363,7 +387,9 @@
             }
             return `<div class="times">
                 ${timeCell('start', '开始维护时间', 'Maintenance Start', first.start.value, first.start.immediate, '即刻', 'Immediately')}
-                ${timeCell('end', '结束维护时间', 'Maintenance End', last ? last.end.value : '', !last, '待定', 'To Be Announced')}
+                ${last.ext
+                    ? timeCell('end ext', '结束维护时间（已延长）', 'Maintenance End (Extended)', endOf(last).value, isPendingTime(endOf(last)), '待定', 'To Be Announced', origEndLine(last))
+                    : timeCell('end', '结束维护时间', 'Maintenance End', last.end.value, isPendingTime(last.end), '待定', 'To Be Announced')}
             </div>`;
         }
 
@@ -396,6 +422,7 @@
                 <div class="head-row">
                     <span class="code"><b>${esc(platform)}</b> · NOTICE</span>
                     <span class="status ${st.cls}"><i></i>${esc(st.zh)}<span class="en">· ${esc(st.en)}</span></span>
+                    ${isMaint && notice.batches.some(b => b.ext) ? '<span class="ext-badge solid">延长维护 · Extended</span>' : ''}
                     ${st.hint ? `<span class="hint">${esc(st.hint)}</span>` : ''}
                 </div>
                 ${st.extra ? `<div class="hint" style="margin:-6px 0 12px">${esc(st.extra)}</div>` : ''}

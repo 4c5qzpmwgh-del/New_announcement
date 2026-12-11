@@ -46,6 +46,10 @@
         .batch-sum { font-size: 12px; color: var(--c-muted); }
         .batch-del { margin-left: auto; font-family: var(--f-mono); font-size: 11px; font-weight: 700; color: var(--c-danger); border: 1px solid var(--c-line-2); padding: 2px 8px; background: var(--c-surface); }
         .batch-del:hover { border-color: var(--c-danger); background: var(--c-danger); color: var(--c-surface); }
+        .ext-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--c-line-2); }
+        .ext-box.on { border-top-color: var(--c-accent); }
+        .ext-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--c-ink-2); cursor: pointer; border: 1px solid var(--c-line-2); padding: 4px 10px; background: var(--c-surface-2); }
+        .ext-box.on .ext-toggle { color: var(--c-surface); background: var(--c-accent); border-color: var(--c-accent); }
         .add-batch { width: 100%; border: 1px dashed var(--c-line-2); padding: 11px; font-size: 13px; font-weight: 700; color: var(--c-ink-2); background: transparent; }
         .add-batch:hover { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-surface); }
         .add-batch .plus { font-family: var(--f-mono); color: var(--c-accent); margin-right: 6px; }
@@ -103,6 +107,7 @@
                                 <select id="noticeType" class="field">
                                     <option value="例行维护通知">例行维护通知</option>
                                     <option value="临时维护通知">临时维护通知</option>
+                                    <option value="延长维护通知">延长维护通知</option>
                                     <option value="新游戏上线通知">新游戏上线通知</option>
                                     <option value="新游戏上架通知">新游戏上架通知</option>
                                 </select>
@@ -223,7 +228,10 @@
                 startImmediate: from ? from.startImmediate : false,
                 start: from ? from.start : nowGmt8Value(),
                 endPending: from ? from.endPending : false,
-                end: from ? from.end : nowGmt8Value(7200000)
+                end: from ? from.end : nowGmt8Value(7200000),
+                extOn: false,          // 延长维护
+                extPending: false,
+                ext: ''
             };
         }
 
@@ -244,7 +252,8 @@
             const n = splitGames(b.games).length;
             const s = b.startImmediate ? '即刻' : formatDate(b.start);
             const e = b.endPending ? '待定' : formatDate(b.end);
-            return `${n} 款游戏 · ${s || '即刻'} → ${e || '待定'}`;
+            const x = b.extOn ? ` · 延长至 ${(b.extPending ? '待定' : formatDate(b.ext)) || '待定'}` : '';
+            return `${n} 款游戏 · ${s || '即刻'} → ${e || '待定'}${x}`;
         }
 
         function renderBatches() {
@@ -276,7 +285,30 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ext-box ${b.extOn ? 'on' : ''}">
+                        <label class="ext-toggle"><input type="checkbox" data-f="extOn" ${b.extOn ? 'checked' : ''}>延长维护</label>
+                        <div data-ext class="${b.extOn ? '' : 'hidden'} mt-2 md:w-1/2 md:ml-auto md:pl-1.5">
+                            <label class="lbl">延长至 (新的完成时间)</label>
+                            <div class="flex gap-1.5">
+                                <input type="datetime-local" class="field sm flex-1" data-f="ext" value="${b.ext}" ${b.extPending ? 'disabled' : ''}>
+                                <label class="btn-ghost inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" data-f="extPending" ${b.extPending ? 'checked' : ''}>待定</label>
+                            </div>
+                        </div>
+                    </div>
                 </div>`).join('');
+        }
+
+        // 时间字串加 N 小时 (GMT+8)
+        function addHours(value, h) {
+            const ts = gmt8ToTimestamp(value);
+            return ts === null ? nowGmt8Value(h * 3600000) : new Date(ts + h * 3600000 + 8 * 3600000).toISOString().slice(0, 16);
+        }
+
+        // 有任何时段延长 → 公告类型自动改为「延长维护通知」
+        function syncNoticeType() {
+            const anyExt = batches.some(b => b.extOn);
+            if (anyExt) el('noticeType').value = '延长维护通知';
+            else if (el('noticeType').value === '延长维护通知') el('noticeType').value = '例行维护通知';
         }
 
         function onBatchEvent(e) {
@@ -293,11 +325,21 @@
                 card.querySelector('[data-f=games]').value = b.games;
             } else if (f === 'games') {
                 b.games = e.target.value;
-            } else if (f === 'start' || f === 'end') {
+            } else if (f === 'start' || f === 'end' || f === 'ext') {
                 b[f] = e.target.value;
-            } else if (f === 'startImmediate' || f === 'endPending') {
+            } else if (f === 'startImmediate' || f === 'endPending' || f === 'extPending') {
                 b[f] = e.target.checked;
-                card.querySelector(`[data-f=${f === 'startImmediate' ? 'start' : 'end'}]`).disabled = e.target.checked;
+                const target = { startImmediate: 'start', endPending: 'end', extPending: 'ext' }[f];
+                card.querySelector(`[data-f=${target}]`).disabled = e.target.checked;
+            } else if (f === 'extOn') {
+                b.extOn = e.target.checked;
+                if (b.extOn && !b.ext) {
+                    b.ext = addHours(b.endPending ? nowGmt8Value() : b.end, 1);   // 预设：原完成时间 +1 小时
+                    card.querySelector('[data-f=ext]').value = b.ext;
+                }
+                card.querySelector('[data-ext]').classList.toggle('hidden', !b.extOn);
+                card.querySelector('.ext-box').classList.toggle('on', b.extOn);
+                syncNoticeType();
             }
             card.querySelector('[data-sum]').textContent = batchSummary(b);
             generate();
@@ -375,13 +417,17 @@ ${catLine}图标：如附件
                 batches.forEach(b => {
                     const startText = (b.startImmediate ? '即刻' : formatDate(b.start)) || '即刻';
                     const endText = (b.endPending ? '待定' : formatDate(b.end)) || '待定';
-                    const k = startText + '|' + endText;
-                    if (!byTime[k]) { byTime[k] = { startText, endText, games: [] }; merged.push(byTime[k]); }
+                    const extText = b.extOn ? ((b.extPending ? '待定' : formatDate(b.ext)) || '待定') : '';
+                    const k = startText + '|' + endText + '|' + extText;
+                    if (!byTime[k]) { byTime[k] = { startText, endText, extText, games: [] }; merged.push(byTime[k]); }
                     splitGames(b.games).forEach(g => { if (!byTime[k].games.includes(g)) byTime[k].games.push(g); });
                 });
                 const blocks = merged.map(m => `维护游戏： ${m.games.map(s => `【${s}】`).join('') || '【待定】'}
 开始时间：${m.startText}
-完成时间：${m.endText}`).join('\n\n');
+` + (m.extText
+                    ? `原定完成时间：${m.endText}
+延长至：${m.extText}`
+                    : `完成时间：${m.endText}`)).join('\n\n');
 
                 outputText = `尊敬的客户您好，兹通知您 【${platform}】 【单一游戏】${noticeType}
 维护平台： 【${platform}】
@@ -429,7 +475,8 @@ ${blocks}
                     cats: b.cats,
                     games: splitGames(b.games),
                     start: { immediate: b.startImmediate, value: b.start },
-                    end: { pending: b.endPending, value: b.end }
+                    end: { pending: b.endPending, value: b.end },
+                    ext: b.extOn ? { pending: b.extPending, value: b.ext } : null
                 }));
             } else {
                 data.categories = globalCats();

@@ -21,6 +21,7 @@ export default {
         const url = new URL(request.url);
         if (url.pathname !== '/api/publish') return env.ASSETS.fetch(request);
 
+        if (!env.NOTICES) return json({ ok: false, error: '尚未设定 KV 存储，请先用「複製本次公告链接」发给业主' }, 500);
         if (!env.PUBLISH_TOKEN) return json({ ok: false, error: '后台尚未设定 PUBLISH_TOKEN' }, 500);
         if (!(await tokenOk(request, env))) return json({ ok: false, error: '发布密钥错误' }, 401);
 

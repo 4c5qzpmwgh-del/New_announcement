@@ -4,6 +4,7 @@
   "name": "ssp-notice",
   "main": "worker/owner.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist/owner", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "kv_namespaces": [{ "binding": "NOTICES", "id": "KV_NAMESPACE_ID" }]
+  "assets": { "directory": "./dist/owner", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+  // 建好 KV 后取消下一行注释并填入 ID (两个设定档填同一个 ID)：
+  // ,"kv_namespaces": [{ "binding": "NOTICES", "id": "KV_NAMESPACE_ID" }]
 }

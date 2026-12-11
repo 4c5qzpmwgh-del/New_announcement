@@ -1,6 +1,10 @@
-// 后台 (营运使用)。部署：npm run deploy:admin
+// 后台 (营运使用)
+// Cloudflare 构建设定：Build command = npm run build ; Deploy command = npx wrangler deploy -c wrangler.admin.jsonc
+// 另需在 Worker 设定 Secret：PUBLISH_TOKEN
 {
   "name": "ssp-announcement",
+  "main": "worker/admin.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist/admin" }
+  "assets": { "directory": "./dist/admin", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [{ "binding": "NOTICES", "id": "KV_NAMESPACE_ID" }]
 }

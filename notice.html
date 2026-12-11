@@ -148,17 +148,31 @@
         }
         const bi = (zh, en) => `${esc(zh)}${en ? `<span class="en">${esc(en)}</span>` : ''}`;
 
-        // ====== 读取资料 (兼容旧版单一时间格式) ======
-        function loadNotice() {
-            const params = new URLSearchParams(location.hash.slice(1));
-            document.body.classList.toggle('embed', params.get('embed') === '1');
-            let n = null;
-            if (params.get('d')) n = decodeNotice(params.get('d'));
-            else { try { n = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {} }
-            if (n && n.mode === 'maint' && !n.batches) {
+        // ====== 读取资料 ======
+        // 网址带 #d=... → 显示该则公告 (固定内容)；否则从服务器读取后台最新发布的公告
+        const hashParams = () => new URLSearchParams(location.hash.slice(1));
+        const isFixedLink = () => !!hashParams().get('d');
+
+        function normalize(n) {
+            if (n && n.mode === 'maint' && !n.batches) {   // 兼容旧版单一时间格式
                 n.batches = [{ cats: n.categories || [], games: n.games || [], start: n.start || {}, end: n.end || {} }];
             }
-            return n;
+            return n || null;
+        }
+
+        function fromLocal() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return null; }
+        }
+
+        async function loadNotice() {
+            document.body.classList.toggle('embed', hashParams().get('embed') === '1');
+            if (isFixedLink()) return normalize(decodeNotice(hashParams().get('d')));
+            if (location.protocol === 'file:') return normalize(fromLocal());   // 本机测试
+            try {
+                const r = await fetch('/api/notice', { cache: 'no-store' });
+                if (r.ok) return normalize((await r.json()).notice);
+            } catch (e) {}
+            return normalize(fromLocal());
         }
 
         // ====== 时间 ======
@@ -428,10 +442,17 @@
             app.innerHTML = html;
         }
 
-        function refresh() { notice = loadNotice(); render(); }
+        let lastJson = null;
+        async function refresh() {
+            const n = await loadNotice();
+            const j = JSON.stringify(n);
+            if (j !== lastJson) { lastJson = j; notice = n; }
+            render();
+        }
         window.addEventListener('hashchange', refresh);
-        window.addEventListener('storage', e => { if (e.key === STORAGE_KEY && !location.hash.includes('d=')) refresh(); });
-        setInterval(render, 30000); // 状态每 30 秒更新
+        window.addEventListener('storage', e => { if (e.key === STORAGE_KEY && !isFixedLink()) refresh(); });
+        // 每 60 秒检查是否有新公告 (同时更新维护状态)
+        setInterval(() => { isFixedLink() ? render() : refresh(); }, 60000);
 
         // GMT+8 时钟
         const clock = document.getElementById('clock');

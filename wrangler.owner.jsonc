@@ -1,6 +1,9 @@
-// 业主公告页 (发给业主)。部署：npm run deploy:owner
+// 业主公告页 (发给业主)
+// Cloudflare 构建设定：Build command = npm run build ; Deploy command = npx wrangler deploy -c wrangler.owner.jsonc
 {
   "name": "ssp-notice",
+  "main": "worker/owner.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist/owner" }
+  "assets": { "directory": "./dist/owner", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "kv_namespaces": [{ "binding": "NOTICES", "id": "KV_NAMESPACE_ID" }]
 }

@@ -169,11 +169,18 @@
                     <!-- 发布 -->
                     <div class="pt-4 border-t border-slate-200">
                         <label class="sec-label"><span class="n">04</span>发布到业主公告页</label>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="publishNotice()" id="publishBtn" class="btn-ink">发布并打开业主页</button>
-                            <button type="button" onclick="copyOwnerLink()" id="copyLinkBtn" class="btn-line">複製业主页链接</button>
+                        <div class="mb-3 max-w-sm">
+                            <label class="lbl">发布密钥 (只需输入一次，会记在本浏览器)</label>
+                            <input type="password" id="publishToken" class="field sm" placeholder="请输入发布密钥" autocomplete="off">
                         </div>
-                        <p class="text-xs text-slate-500 mt-2">链接内已包含本次公告内容，直接发给业主即可。</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="publishNotice()" id="publishBtn" class="btn-ink">发布为最新公告</button>
+                            <button type="button" onclick="copyOwnerHome()" id="copyHomeBtn" class="btn-line">複製业主页网址</button>
+                            <button type="button" onclick="clearNotice()" id="clearBtn" class="btn-ghost" style="padding:8px 12px">撤下公告</button>
+                        </div>
+                        <p id="publishStatus" class="text-xs font-semibold mt-2"></p>
+                        <p class="text-xs text-slate-500 mt-1">发布后，业主打开业主页网址即会看到最新公告（已开着的页面 1 分钟内自动更新）。</p>
+                        <p class="text-xs text-slate-500 mt-1">需要固定内容的链接（不随新公告变化）：<button type="button" onclick="copyOwnerLink()" id="copyLinkBtn" class="underline font-bold text-slate-700">複製本次公告链接</button></p>
                     </div>
                 </div>
             </div>
@@ -472,11 +479,61 @@ ${blocks}
             setTimeout(() => { btn.innerText = old; }, 1500);
         }
 
-        function publishNotice() {
+        // ====== 发布到服务器 (KV) ======
+        const TOKEN_KEY = 'ssp_publish_token';
+        try { el('publishToken').value = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+        el('publishToken').addEventListener('change', e => { try { localStorage.setItem(TOKEN_KEY, e.target.value.trim()); } catch (_) {} });
+
+        function setStatus(text, ok) {
+            el('publishStatus').textContent = text;
+            el('publishStatus').className = 'text-xs font-semibold mt-2 ' + (ok ? 'text-emerald-700' : 'text-red-600');
+        }
+
+        async function callPublishApi(method, data) {
+            if (location.protocol === 'file:') return { local: true };   // 本机测试：没有服务器
+            const r = await fetch('/api/publish', {
+                method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + el('publishToken').value.trim() },
+                body: data ? JSON.stringify(data) : undefined
+            });
+            if (r.status === 404) return { local: true };                 // 静态网站 (没有 Worker API)
+            const res = await r.json().catch(() => ({}));
+            if (!r.ok || !res.ok) throw new Error(res.error || ('HTTP ' + r.status));
+            return res;
+        }
+
+        const nowText = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(11, 16);
+
+        async function publishNotice() {
             const data = buildNoticeData();
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
-            window.open(ownerUrl(data), '_blank');
-            flash(el('publishBtn'), '已发布！');
+            const btn = el('publishBtn');
+            btn.disabled = true;
+            try {
+                const res = await callPublishApi('POST', data);
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+                if (res.local) setStatus('本机模式：已存到本浏览器（部署后才会发布到业主网址）', true);
+                else setStatus(`✓ 已于 ${nowText()} (GMT+8) 发布，业主页网址已显示最新公告`, true);
+                window.open(ownerPageBase().href, '_blank');
+            } catch (e) {
+                setStatus('✗ 发布失败：' + e.message, false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function clearNotice() {
+            if (!confirm('确定要撤下目前的公告吗？业主页将显示「目前没有公告」。')) return;
+            try {
+                const res = await callPublishApi('DELETE');
+                try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                setStatus(res.local ? '本机模式：已清除本浏览器的公告' : `✓ 已于 ${nowText()} (GMT+8) 撤下公告`, true);
+            } catch (e) {
+                setStatus('✗ 撤下失败：' + e.message, false);
+            }
+        }
+
+        function copyOwnerHome() {
+            navigator.clipboard.writeText(ownerPageBase().href).then(() => flash(el('copyHomeBtn'), '网址已複製！'));
         }
 
         function copyOwnerLink() {

@@ -238,6 +238,7 @@
         function addBatch() {
             batches.push(newBatch(batches[batches.length - 1]));
             renderBatches();
+            syncNoticeType();
             generate();
         }
 
@@ -245,6 +246,7 @@
             if (batches.length <= 1) return;
             batches.splice(i, 1);
             renderBatches();
+            syncNoticeType();
             generate();
         }
 
@@ -304,11 +306,24 @@
             return ts === null ? nowGmt8Value(h * 3600000) : new Date(ts + h * 3600000 + 8 * 3600000).toISOString().slice(0, 16);
         }
 
-        // 有任何时段延长 → 公告类型自动改为「延长维护通知」
+        // 公告类型自动切换 (优先顺序)：
+        //   有时段延长 → 延长维护通知
+        //   有时段开始时间为「即刻」→ 临时维护通知
+        //   都没有 → 把自动切换的类型改回 例行维护通知 (手动选的临时维护保持不变)
+        let autoType = false;
         function syncNoticeType() {
+            if (currentMode !== 'maint') return;
+            const sel = el('noticeType');
             const anyExt = batches.some(b => b.extOn);
-            if (anyExt) el('noticeType').value = '延长维护通知';
-            else if (el('noticeType').value === '延长维护通知') el('noticeType').value = '例行维护通知';
+            const anyNow = batches.some(b => b.startImmediate);
+            const before = sel.value;
+            if (anyExt) { sel.value = '延长维护通知'; autoType = true; }
+            else if (anyNow) { sel.value = '临时维护通知'; autoType = true; }
+            else {
+                if (sel.value === '延长维护通知' || (autoType && sel.value === '临时维护通知')) sel.value = '例行维护通知';
+                autoType = false;
+            }
+            if (sel.value !== before) generate();
         }
 
         function onBatchEvent(e) {
@@ -331,6 +346,7 @@
                 b[f] = e.target.checked;
                 const target = { startImmediate: 'start', endPending: 'end', extPending: 'ext' }[f];
                 card.querySelector(`[data-f=${target}]`).disabled = e.target.checked;
+                if (f === 'startImmediate') syncNoticeType();
             } else if (f === 'extOn') {
                 b.extOn = e.target.checked;
                 if (b.extOn && !b.ext) {
@@ -363,6 +379,7 @@
             if (mode === 'dsg') el('noticeType').value = '新游戏上线通知';
             else if (mode === 'ssp') el('noticeType').value = '新游戏上架通知';
             else if (!el('noticeType').value.includes('维护')) el('noticeType').value = '例行维护通知';
+            if (mode === 'maint') syncNoticeType();
             generate();
         }
 
@@ -611,6 +628,7 @@ ${blocks}
         });
 
         el('noticeType').addEventListener('change', e => {
+            autoType = false;
             if (e.target.value.includes('维护')) selectMode('maint');
             else if (e.target.value === '新游戏上线通知') selectMode('dsg');
             else selectMode('ssp');
